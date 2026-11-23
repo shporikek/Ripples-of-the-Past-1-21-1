@@ -4,21 +4,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.Nullable;
 
+import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.event.ModEventHooks;
 import com.github.standobyte.jojo.event.RipplesAbilityKeyPressEvent;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.network.s2c.TrAbilityUsePacket;
-import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
-import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
-import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState;
-import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
+import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,19 +26,6 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class AbilityInput {
-	
-	public static boolean withConditionCheck(Ability ability, LivingEntity user) {
-		if (ability == null || user == null) return false;
-		
-		Power<?> power = ability.abilityId.powerClass().get(user);
-		if (power == null) {
-			return false;
-		}
-		
-		AvailableAbilities availableAbilities = power.updateAvailableMoves();
-		AbilityConditionCheck abilityConditionCheck = availableAbilities.getContextVariationContainer(ability);
-		return withConditionCheck(abilityConditionCheck, user);
-	}
 	
 	public static boolean withConditionCheck(AbilityConditionCheck abilityConditionCheck, LivingEntity user) {
 		if (abilityConditionCheck == null) {
@@ -54,6 +41,18 @@ public class AbilityInput {
 	}
 	
 	
+	@Deprecated
+	@Nullable
+	public static HeldInputEntry keyPress(short keyId, Ability ability, 
+			LivingEntity user, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float clickHoldResolveTime, 
+			BufferingState bufferingState, AbilityId baseAbilityForBuffering) {
+		return keyPress(keyId, ability, 
+				user, ActionTarget.EMPTY, extraClientInput, 
+				inputMethod, clickHoldResolveTime, 
+				bufferingState, baseAbilityForBuffering);
+	}
+	
 	/* 
 	 * FIXME ability inputs that are currently controlled purely by the client
 	 * 	barrage can refresh its duration via a client-sent packet
@@ -61,7 +60,7 @@ public class AbilityInput {
 	 */
 	@Nullable
 	public static HeldInputEntry keyPress(short keyId, Ability ability, 
-			LivingEntity user, FriendlyByteBuf extraClientInput, 
+			LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, 
 			BufferingState bufferingState, AbilityId baseAbilityForBuffering) {
 		if (ability == null || user == null) return null;
@@ -75,6 +74,7 @@ public class AbilityInput {
 			action = event.newHeldInput;
 		}
 		else {
+			JojoMod.LOGGER.debug("  target - {}", aimTarget);
 			action = ability.onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
 			if (bufferingState.canBuffer() && bufferingState.shouldBuffer) {
 				HeldInput heldInputObj = null;
@@ -82,8 +82,8 @@ public class AbilityInput {
 				if (actionInputBuffer != null) {
 					if (baseAbilityForBuffering == null) baseAbilityForBuffering = ability.abilityId;
 					switch (inputMethod) {
-						case CLICK -> actionInputBuffer.bufferClickInput(baseAbilityForBuffering);
-						case HOLD -> heldInputObj = actionInputBuffer.bufferHeldInput(baseAbilityForBuffering);
+						case CLICK -> actionInputBuffer.bufferClickInput(baseAbilityForBuffering, aimTarget);
+						case HOLD -> heldInputObj = actionInputBuffer.bufferHeldInput(baseAbilityForBuffering, aimTarget);
 					}
 				}
 				action = heldInputObj;
@@ -91,7 +91,7 @@ public class AbilityInput {
 		}
 		if (!level.isClientSide()) {
 			PacketDistributor.sendToPlayersTrackingEntity(user, 
-					TrAbilityUsePacket.keyPress(user.getId(), keyId, ability, inputMethod, clickHoldResolveTime, user));
+					TrAbilityUsePacket.keyPress(user.getId(), keyId, ability, inputMethod, aimTarget, clickHoldResolveTime, user));
 		}
 		
 		
@@ -125,10 +125,16 @@ public class AbilityInput {
 		}
 	}
 
+	@Deprecated
 	@Nullable
 	public static HeldInputEntry keyPressMob(Ability ability, LivingEntity user, FriendlyByteBuf extraData, InputMethod inputMethod) {
+		return keyPressMob(ability, user, ActionTarget.EMPTY, extraData, inputMethod);
+	}
+
+	@Nullable
+	public static HeldInputEntry keyPressMob(Ability ability, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraData, InputMethod inputMethod) {
 		short keyId = (short) pseudoKey.incrementAndGet();
-		return keyPress(keyId, ability, user, extraData, inputMethod, 0, BufferingState.clickOnly(), null);
+		return keyPress(keyId, ability, user, aimTarget, extraData, inputMethod, 0, BufferingState.clickOnly(), null);
 	}
 	private static final AtomicInteger pseudoKey = new AtomicInteger();
 	

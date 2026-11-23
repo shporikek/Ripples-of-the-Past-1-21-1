@@ -10,11 +10,13 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.powersystem.Moveset;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.finisher.StandFinisherCheck;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojoimpl.stands.theworld.timestop.TimeStopEffect;
 
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +28,13 @@ public class AvailableAbilities {
 	
 	public AvailableAbilities() {}
 	
-	public void update(Power<?> power, Moveset baseMoveset) {
+	@ApiStatus.Internal
+	public void updateAvailable(Power<?> power) {
+		updateAvailable(power, power.getMoveset());
+	}
+	
+	@ApiStatus.Internal
+	public void updateAvailable(Power<?> power, Moveset baseMoveset) {
 		_inMoveset.clear();
 		
 		// Filtering out the abilities that are currently available (unlocked / make sense in the context)
@@ -35,22 +43,10 @@ public class AvailableAbilities {
 		for (var baseAbilityEntry : abilities.entrySet()) {
 			Ability ability = baseAbilityEntry.getValue();
 			if (ability.isAbilityAvailable(power)) {
-				AbilityConditionCheck container = getContainerFor(ability);
-				container.clear();
-				_inMoveset.put(baseAbilityEntry.getKey(), container);
+				AbilityConditionCheck abilityContainer = getContainerFor(ability);
+				abilityContainer.clear();
+				_inMoveset.put(baseAbilityEntry.getKey(), abilityContainer);
 			}
-		}
-		
-		LivingEntity user = power.getUser();
-		AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
-		
-		// Checking usage conditions on all of the abilities (this would make the ability gray out in the HUD if you currently can't use it for some reason)
-		
-		Collection<AbilityConditionCheck> visibleIter = this.__visibleIter; // to avoid ConcurrentModificationException
-		visibleIter.clear();
-		visibleIter.addAll(_inMoveset.values());
-		for (AbilityConditionCheck ability : visibleIter) {
-			ability.ability.onConditionCheck(ctxInstance, this, ability);
 		}
 		
 		// Finisher stuff to replace base attacks with finishers
@@ -66,6 +62,23 @@ public class AvailableAbilities {
 				abilityEntry.setValue(getContainerFor(contextVariation));
 			}
 		}
+	}
+
+	private final Collection<AbilityConditionCheck> __visibleIter = new ArrayList<>();
+	@ApiStatus.Internal
+	public void checkAllAbilitiesConditions(Power<?> power) {
+		LivingEntity user = power.getUser();
+		AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
+		boolean userIsTheClient = user != null && user.level().isClientSide() && user == ClientProxy.getClientPlayer();
+		
+		Collection<AbilityConditionCheck> visibleIter = this.__visibleIter; // to avoid ConcurrentModificationException
+		visibleIter.clear();
+		visibleIter.addAll(_inMoveset.values());
+		
+		for (AbilityConditionCheck abilityContainer : visibleIter) {
+			Ability ability = abilityContainer.ability;
+			ability.onConditionCheck(ctxInstance, this, abilityContainer, userIsTheClient);
+		}
 		
 		inMovesetAndCanBeUsed.clear();
 		for (var abilityEntry : _inMoveset.entrySet()) {
@@ -75,7 +88,19 @@ public class AvailableAbilities {
 			}
 		}
 	}
-	private final Collection<AbilityConditionCheck> __visibleIter = new ArrayList<>();
+	
+	@ApiStatus.Internal
+	public AbilityConditionCheck checkAbilityConditions(String baseAbilityName, ActionTarget aimTarget, Power<?> power) {
+		AbilityConditionCheck abilityContainer = _inMoveset.get(baseAbilityName);
+		if (abilityContainer != null) {
+			Ability ability = abilityContainer.ability;
+			abilityContainer.setAimTarget(aimTarget);
+			LivingEntity user = power.getUser();
+			AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
+			ability.onConditionCheck(ctxInstance, this, abilityContainer, false);
+		}
+		return abilityContainer;
+	}
 	
 	
 	public void replaceOtherAbilityWith(Power<?> context, String baseAbilityName, Ability subAbility) {
@@ -88,7 +113,7 @@ public class AvailableAbilities {
 	public void setConditionCheck(String baseAbilityName, ConditionCheck check) {
 		AbilityConditionCheck container = _inMoveset.get(baseAbilityName);
 		if (container != null) {
-			container.conditionCheck = check;
+			container.setConditionCheck(check);
 		}
 	}
 	
@@ -131,6 +156,7 @@ public class AvailableAbilities {
 	@ApiStatus.Internal
 	public static class AbilityConditionCheck {
 		public Ability ability;
+		public ActionTarget aimTarget;
 		public ConditionCheck conditionCheck;
 		public int clientInputState;
 		
@@ -139,7 +165,20 @@ public class AvailableAbilities {
 			this.conditionCheck = ConditionCheck.POSITIVE;
 		}
 		
+		public void setAimTarget(ActionTarget aimTarget) {
+			this.aimTarget = aimTarget;
+		}
+		
+		public void setClientInputState(int clientInputState) {
+			this.clientInputState = clientInputState;
+		}
+		
+		public void setConditionCheck(ConditionCheck conditionCheck) {
+			this.conditionCheck = conditionCheck;
+		}
+		
 		private void clear() {
+			this.aimTarget = ActionTarget.EMPTY;
 			this.conditionCheck = ConditionCheck.POSITIVE;
 		}
 	}

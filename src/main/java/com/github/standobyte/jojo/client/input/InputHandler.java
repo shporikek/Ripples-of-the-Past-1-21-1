@@ -58,6 +58,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.type.StandType;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.enums.Direction2D;
 import com.github.standobyte.jojoimpl.stands.theworld.timestop.TimeStopEffect;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -497,16 +498,22 @@ public class InputHandler {
 		if (abilityResolved == null || player == null) return;
 
 		ConditionCheck conditionCheck = abilityResolved.conditionCheck;
+		ActionTarget aimTarget = abilityResolved.aimTarget;
 		if (conditionCheck.positive()) {
 			BufferingState bufferingState = BufferingState.clickCanBuffer();
 			InputMethod inputMethod = type.inputMethod;
 			Ability ability = abilityResolved.ability;
 			ability.writeExtraInput(extraInputBuf, player, true);
-			AbilityInput.keyPress(keyId, ability, player, extraInputBuf, 
-					inputMethod, clickHoldResolveTime, bufferingState, baseAbility.abilityId);
+			AbilityInput.keyPress(keyId, ability, 
+					player, aimTarget, extraInputBuf, 
+					inputMethod, clickHoldResolveTime, 
+					bufferingState, baseAbility.abilityId);
 			extraInputBuf.clear();
 		}
-		PacketDistributor.sendToServer(ClAbilityInputPacket.keyPress(keyId, player, baseAbility, type, clickHoldResolveTime));
+		PacketDistributor.sendToServer(ClAbilityInputPacket.keyPress(
+				keyId, player, 
+				baseAbility, type, 
+				aimTarget, clickHoldResolveTime));
 	}
 	
 	private void doReleaseInput(short keyId) {

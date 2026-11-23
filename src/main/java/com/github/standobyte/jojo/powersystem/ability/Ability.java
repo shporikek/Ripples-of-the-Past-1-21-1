@@ -6,13 +6,14 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
-import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.client.input.AbilityInputState;
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.client.input.InputHandler;
 import com.github.standobyte.jojo.client.standskin.text.StandSkinComponent;
 import com.github.standobyte.jojo.client.ui.hud_power.WindupIndicator;
 import com.github.standobyte.jojo.client.ui.utils.BlitFloat;
 import com.github.standobyte.jojo.config.core.ConfigOption;
+import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerData;
 import com.github.standobyte.jojo.powersystem.ability.condition.AbilityUsageContext;
@@ -24,6 +25,7 @@ import com.github.standobyte.jojo.powersystem.ability.cooldown.AbilityCooldownTr
 import com.github.standobyte.jojo.powersystem.ability.finisher.AbilityStandFinisherData;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions.StringUtil;
 import com.google.gson.JsonObject;
 
@@ -150,15 +152,23 @@ public class Ability {
 	/**
 	 * A version of {@link Ability#checkSpecificConditions(Power)} with more control, allowing one ability to disable others dynamically
 	 */
-	// FIXME target parameter (or a simple enough getter)
-	public void onConditionCheck(AbilityUsageContext context, AvailableAbilities abilities, AbilityConditionCheck thisAbility) {
-		ConditionCheck check = checkConditions(context);
-		thisAbility.conditionCheck = check;
-		
+	public void onConditionCheck(AbilityUsageContext context, AvailableAbilities abilities, 
+			AbilityConditionCheck thisAbility, boolean userIsTheClient) {
 		Power<?> power = context.power;
-		LivingEntity user = power.getUser();
-		if (user != null && user.level().isClientSide() && user == ClientProxy.getClientPlayer()) {
-			thisAbility.clientInputState = cl_abilityInputState(power)._value;
+		
+		if (userIsTheClient) {
+			ActionTarget aimTarget = cl_aim(power, power.getUser());
+			thisAbility.setAimTarget(aimTarget);
+		}
+		
+		ConditionCheck check = checkConditions(context);
+		if (check.positive()) {
+			check = checkAimTarget(power, thisAbility.aimTarget);
+		}
+		thisAbility.setConditionCheck(check);
+		
+		if (userIsTheClient) {
+			thisAbility.setClientInputState(cl_abilityInputState(power)._value);
 		}
 	}
 	
@@ -190,6 +200,15 @@ public class Ability {
 		if (isStandFinisherOf != null) {
 			return ConditionCheck.GREEN_HIGHLIGHT;
 		}
+		return ConditionCheck.POSITIVE;
+	}
+	
+	public ActionTarget cl_aim(Power<?> clientPower, LivingEntity clientPlayer) {
+		return ClientsideAim.cameraEntityAimTarget;
+	}
+	
+	public ConditionCheck checkAimTarget(Power<?> context, ActionTarget aimTarget) {
+		if (!context.getUser().level().isClientSide()) JojoMod.LOGGER.debug("  check {}", aimTarget);
 		return ConditionCheck.POSITIVE;
 	}
 	

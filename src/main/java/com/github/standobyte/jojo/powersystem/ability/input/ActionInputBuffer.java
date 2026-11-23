@@ -5,10 +5,12 @@ import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState;
-import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
+import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -17,12 +19,12 @@ import net.minecraft.world.entity.LivingEntity;
 public class ActionInputBuffer {
 	protected BufferedInputEntry buffered;
 
-	public void bufferClickInput(AbilityId abilityToBuffer) {
-		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.CLICK);
+	public void bufferClickInput(AbilityId abilityToBuffer, ActionTarget aimTarget) {
+		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.CLICK, aimTarget);
 	}
 
-	public HeldInput bufferHeldInput(AbilityId abilityToBuffer) {
-		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.HOLD);
+	public HeldInput bufferHeldInput(AbilityId abilityToBuffer, ActionTarget aimTarget) {
+		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.HOLD, aimTarget);
 		return buffered;
 	}
 	
@@ -75,9 +77,12 @@ public class ActionInputBuffer {
 			AbilityId baseAbilityId = buffered.baseAbilityId;
 			Power<?> power = baseAbilityId.powerClass().get(user);
 			if (power != null && power.hasPower() && baseAbilityId.powerTypeId().equals(power.getPowerType().getId())) {
-				AvailableAbilities abilities = power.updateAvailableMoves();
-				Ability ability = abilities.inMovesetAndCanBeUsed.get(baseAbilityId.nameInMoveset());
-				if (ability != null) {
+				AvailableAbilities abilities = power.getAvailableMovesHandler();
+				abilities.updateAvailable(power);
+				AbilityConditionCheck abilityContainer = abilities.checkAbilityConditions(
+						baseAbilityId.nameInMoveset(), buffered.aimTarget, power);
+				if (abilityContainer != null && abilityContainer.conditionCheck.positive()) {
+					Ability ability = abilities.inMovesetAndCanBeUsed.get(baseAbilityId.nameInMoveset());
 					BufferingState bufferingState = BufferingState.buffered();
 					ability.writeExtraInput(inputBuf, user, false);
 					HeldInput newAction = ability.onKeyPress(user.level(), user, inputBuf, 
@@ -107,7 +112,7 @@ public class ActionInputBuffer {
 	}
 
 
-	public static record BufferedInputEntry(AbilityId baseAbilityId, InputMethod inputMethod) implements HeldInput {
+	public static record BufferedInputEntry(AbilityId baseAbilityId, InputMethod inputMethod, ActionTarget aimTarget) implements HeldInput {
 
 		@Override
 		public void onKeyRelease(LivingEntity user) {

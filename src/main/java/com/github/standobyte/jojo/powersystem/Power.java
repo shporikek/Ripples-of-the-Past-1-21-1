@@ -56,7 +56,6 @@ public abstract class Power<P extends Power<P>> implements SynchronizablePlayerD
 	}
 	
 	public void alwaysTick() {
-		cachedMovesThisTick = false;
 	}
 	
 	public boolean canUsePower() {
@@ -144,12 +143,7 @@ public abstract class Power<P extends Power<P>> implements SynchronizablePlayerD
 	
 	@ApiStatus.Internal
 	public AvailableAbilities _curAvailableMoves = new AvailableAbilities();
-	protected boolean cachedMovesThisTick;
-	public AvailableAbilities updateAvailableMoves() {
-		if (!cachedMovesThisTick) {
-			_curAvailableMoves.update(this, getMoveset());
-			cachedMovesThisTick = true;
-		}
+	public AvailableAbilities getAvailableMovesHandler() {
 		return _curAvailableMoves;
 	}
 	

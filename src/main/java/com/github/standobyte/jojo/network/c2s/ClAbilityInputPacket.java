@@ -6,10 +6,12 @@ import com.github.standobyte.jojo.PacketsRegister;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId.AbilityInputNetwork;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.input.AbilityInput;
 import com.github.standobyte.jojo.powersystem.ability.input.AbilityInput.InputEventType;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -26,27 +28,31 @@ public class ClAbilityInputPacket implements CustomPacketPayload {
 	
 	private final Ability abilityEncode;
 	private final AbilityInputNetwork abilityDecoded;
+	private final ActionTarget aimTargetOnClick;
 	private final float timeTookToResolve;
 
 	private final LivingEntity clUser;
 	private FriendlyByteBuf extraData;
 	
 	public static ClAbilityInputPacket keyPress(short key, LivingEntity user, 
-			Ability baseAbility, InputEventType inputEvent, float timeTookToResolve) {
-		return new ClAbilityInputPacket(key, inputEvent, user, baseAbility, null, timeTookToResolve);
+			Ability baseAbility, InputEventType inputEvent, 
+			ActionTarget aimTargetOnClick, float timeTookToResolve) {
+		return new ClAbilityInputPacket(key, inputEvent, user, baseAbility, null, aimTargetOnClick, timeTookToResolve);
 	}
 	
 	public static ClAbilityInputPacket releaseHold(short key) {
-		return new ClAbilityInputPacket(key, InputEventType.RELEASE, null, null, null, 0);
+		return new ClAbilityInputPacket(key, InputEventType.RELEASE, null, null, null, null, 0);
 	}
 	
 	private ClAbilityInputPacket(short key, InputEventType inputEvent, LivingEntity user, 
-			@Nullable Ability abilityEncode, @Nullable AbilityInputNetwork abilityDecoded, float timeTookToResolve) {
+			@Nullable Ability abilityEncode, @Nullable AbilityInputNetwork abilityDecoded, 
+			ActionTarget aimTargetOnClick, float timeTookToResolve) {
 		this.key = key;
 		this.inputEvent = inputEvent;
 		this.clUser = user;
 		this.abilityEncode = abilityEncode;
 		this.abilityDecoded = abilityDecoded;
+		this.aimTargetOnClick = aimTargetOnClick;
 		this.timeTookToResolve = timeTookToResolve;
 	}
 
@@ -72,6 +78,7 @@ public class ClAbilityInputPacket implements CustomPacketPayload {
 			if (packet.inputEvent != InputEventType.RELEASE) {
 				AbilityInputNetwork.encodeInput(buf, packet.clUser, packet.abilityEncode);
 				if (packet.abilityEncode != null) {
+					ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID.encode(buf, packet.aimTargetOnClick);
 					buf.writeFloat(packet.timeTookToResolve);
 					packet.abilityEncode.writeExtraInput(buf, packet.clUser, true);
 				}	
@@ -85,9 +92,10 @@ public class ClAbilityInputPacket implements CustomPacketPayload {
 			return switch (inputEvent) {
 				case PRESS_CLICK, PRESS_HOLD -> {
 					AbilityInputNetwork ability = AbilityInputNetwork.decodeInput(buf);
+					ActionTarget aimTarget = ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID.decode(buf);
 					float timeTookToResolve = ability != null ? buf.readFloat() : 0;
 					
-					ClAbilityInputPacket packet = new ClAbilityInputPacket(key, inputEvent, null, null, ability, timeTookToResolve);
+					ClAbilityInputPacket packet = new ClAbilityInputPacket(key, inputEvent, null, null, ability, aimTarget, timeTookToResolve);
 					packet.extraData = NetworkUtil.extraPacketData(buf);
 					yield packet;
 				}
@@ -104,10 +112,16 @@ public class ClAbilityInputPacket implements CustomPacketPayload {
 					if (baseAbility != null) {
 						Power<?> power = baseAbility.getUserPower(player);
 						if (power != null) {
-							AbilityConditionCheck ability = power.updateAvailableMoves().getContextVariationContainer(baseAbility);
-							if (AbilityInput.withConditionCheck(ability, player)) {
-								AbilityInput.keyPress(payload.key, ability.ability, player, payload.extraData, 
-										payload.inputEvent.inputMethod, payload.timeTookToResolve, BufferingState.clickCanBuffer(), baseAbility.abilityId);
+							AvailableAbilities abilities = power.getAvailableMovesHandler();
+							abilities.updateAvailable(power);
+							payload.aimTargetOnClick.resolveEntityId(player.level());
+							AbilityConditionCheck abilityContainer = abilities.checkAbilityConditions(
+									baseAbility.name(), payload.aimTargetOnClick, power);
+							if (AbilityInput.withConditionCheck(abilityContainer, player)) {
+								AbilityInput.keyPress(payload.key, abilityContainer.ability,
+										player, payload.aimTargetOnClick, payload.extraData, 
+										payload.inputEvent.inputMethod, payload.timeTookToResolve, 
+										BufferingState.clickCanBuffer(), baseAbility.abilityId);
 							}
 						}
 					}
