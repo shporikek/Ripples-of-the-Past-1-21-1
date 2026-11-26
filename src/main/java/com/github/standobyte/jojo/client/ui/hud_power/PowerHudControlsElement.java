@@ -191,8 +191,8 @@ public class PowerHudControlsElement extends HudElement {
 			TextureAtlasSprite sprite = this.sprite;
 			
 			Power<?> power = ClientPowerCache.getPower(ability.abilityId.powerClass());
-			ability.renderAbilityIcon(power, guiGraphics, sprite, 
-					x + 3, y + 3, abilityColor(alpha, abilityCheck));
+			ability.renderAbilityIcon(power, abilityCheck, 
+					guiGraphics, sprite, x + 3, y + 3, abilityColor(alpha, abilityCheck));
 
 			float cooldown = this.cooldownRatio;
 			renderCooldown(guiGraphics, x, y, cooldown);
@@ -210,7 +210,7 @@ public class PowerHudControlsElement extends HudElement {
 		public void addHoverTooltip(List<Component> tooltipLines, Component keyName) {
 			Ability ability = this.ability.ability;
 			Power<?> power = ClientPowerCache.getPower(ability.abilityId.powerClass());
-			Component abilityName = ability.getNameWithContext(power);
+			Component abilityName = ability.getNameWithContext(power, this.ability);
 			Component line = Component.translatable("ripples_hud.key_ability", keyName, abilityName)
 					.withStyle(ChatFormatting.BLACK);
 			tooltipLines.add(line);
@@ -545,9 +545,9 @@ public class PowerHudControlsElement extends HudElement {
 				Power<?> userPower = ClientPowerCache.getPower(powerClass);
 				float cooldown = cooldowns != null ? cooldowns.getCooldownRatio(abilityId, partialTick) : 0;
 
-				AbilityBindUI bindUI = new MovesetAbilityBindUI(abilityCtx, abilitySprites.getAbilityIconWithContext(ability, userPower, standSkin),
+				AbilityBindUI bindUI = new MovesetAbilityBindUI(abilityCtx, abilitySprites.getAbilityIconWithContext(abilityCtx, userPower, standSkin),
 						key, modifier, inputMethod,
-						bindName, Component.translatable("ripples_hud.key_ability", bindName, ability.getNameWithContext(userPower)),
+						bindName, Component.translatable("ripples_hud.key_ability", bindName, ability.getNameWithContext(userPower, abilityCtx)),
 						ClientPowerCache.getPowerColors(powerClass), cooldown);
 
 				return bindUI;

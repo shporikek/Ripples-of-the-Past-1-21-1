@@ -20,6 +20,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.EntityActionAbility;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
@@ -215,7 +216,7 @@ public class TimeStopAbility extends EntityActionAbility {
 	}
 
 	@Override
-	public Component getNameWithContext(Power<?> context) {
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
 		int durationTicks = getDuration(context.getUser());
 		return StandSkinComponent.translatable(context, withDurationTlKey, 
 				String.format("%.2f", (float) durationTicks / 20F));

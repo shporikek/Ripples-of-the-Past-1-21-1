@@ -11,6 +11,7 @@ import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier.ActionAnimIdHandsided;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
@@ -74,7 +75,8 @@ public class StandEntityBlockTossAbility extends StandEntityAbility {
 	
 	protected static final ItemStack DEFAULT_ITEM_ICON = new ItemStack(Items.COBBLESTONE);
 	@Override
-	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+	public void renderAbilityIcon(Power<?> context, AbilityConditionCheck moreContext, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		ItemStack item = DEFAULT_ITEM_ICON;
 		
 		if (context != null) {

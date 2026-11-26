@@ -7,6 +7,7 @@ import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.AbilityUsageGroup;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
@@ -61,7 +62,8 @@ public class StandBearingShotAbility extends StandEntityAbility {
 	
 	protected static final ItemStack DEFAULT_ITEM_ICON = new ItemStack(Items.IRON_NUGGET);
 	@Override
-	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+	public void renderAbilityIcon(Power<?> context, AbilityConditionCheck moreContext, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		ItemStack item = DEFAULT_ITEM_ICON;
 		
 		if (context != null) {

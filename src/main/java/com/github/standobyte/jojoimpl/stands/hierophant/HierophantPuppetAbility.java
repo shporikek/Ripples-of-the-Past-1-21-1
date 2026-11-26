@@ -10,6 +10,7 @@ import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
@@ -101,19 +102,19 @@ public class HierophantPuppetAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public String getSpriteName(Power<?> context) {
+	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
 		if (hasPuppetUnderControl(PowerClass.STAND.cast(context))) {
 			return releaseSpriteName;
 		}
-		return super.getSpriteName(context);
+		return super.getSpriteName(context, moreContext);
 	}
 
 	@Override
-	public Component getNameWithContext(Power<?> context) {
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
 		if (hasPuppetUnderControl(PowerClass.STAND.cast(context))) {
 			return StandSkinComponent.translatable(context, releaseTlKey);
 		}
-		return super.getNameWithContext(context);
+		return super.getNameWithContext(context, moreContext);
 	}
 
 }

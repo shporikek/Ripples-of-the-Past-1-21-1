@@ -245,20 +245,21 @@ public class Ability {
 		return "jojo_ripples.ability." + abilityName;
 	}
 	
-	public Component getNameWithContext(Power<?> context) {
+	public Component getName(Power<?> powerWithSkin) {
+		return StandSkinComponent.translatable(powerWithSkin, nameTlKey);
+	}
+	
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
 		return getName(context);
 	}
 	
-	public Component getName(Power<?> context) {
-		return StandSkinComponent.translatable(context, nameTlKey);
-	}
-	
-	public String getSpriteName(Power<?> context) {
+	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
 		return spriteName;
 	}
 	
 	public static final float ABILITY_ICON_BLIT_OFFSET = 5;
-	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+	public void renderAbilityIcon(Power<?> context, AbilityConditionCheck moreContext, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
 	}
 	

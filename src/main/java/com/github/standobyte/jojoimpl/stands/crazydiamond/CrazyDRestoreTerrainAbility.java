@@ -37,6 +37,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
@@ -832,7 +833,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public String getSpriteName(Power<?> context) {
+	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
 		if (context != null) {
 			LivingEntity user = context.getUser();
 			if (user != null && ResolveModeEffect.getResolveEffectLvl(user) >= 0) {
@@ -840,7 +841,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 			}
 		}
 
-		return super.getSpriteName(context);
+		return super.getSpriteName(context, moreContext);
 	}
 
 }

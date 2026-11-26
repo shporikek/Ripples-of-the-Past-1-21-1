@@ -17,7 +17,7 @@ import org.jetbrains.annotations.ApiStatus;
 import com.github.standobyte.jojo.client.standskin.StandSkin;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.powersystem.Power;
-import com.github.standobyte.jojo.powersystem.ability.Ability;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 
 import net.minecraft.Util;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -55,8 +55,8 @@ public class AbilityIconSprites implements AutoCloseable {
 	}
 
 
-	public TextureAtlasSprite getAbilityIconWithContext(Ability ability, Power<?> context, @Nullable StandSkin curStandSkin) {
-		return getAbilityIcon(ability.getSpriteName(context), curStandSkin);
+	public TextureAtlasSprite getAbilityIconWithContext(AbilityConditionCheck ability, Power<?> context, @Nullable StandSkin curStandSkin) {
+		return getAbilityIcon(ability.ability.getSpriteName(context, ability), curStandSkin);
 	}
 
 	public TextureAtlasSprite getAbilityIcon(String abilitySpriteName, @Nullable StandSkin curStandSkin) {
