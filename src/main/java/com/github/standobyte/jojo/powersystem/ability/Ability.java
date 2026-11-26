@@ -250,15 +250,37 @@ public class Ability {
 	}
 	
 	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
+		//return getName(context);
+		return getNameWithContext(context);
+	}
+	
+	/** @deprecated Override the method above instead. */
+	@Deprecated(forRemoval = true)
+	public Component getNameWithContext(Power<?> context) {
 		return getName(context);
 	}
 	
 	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
+		//return spriteName;
+		return getSpriteName(context);
+	}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated(forRemoval = true)
+	public String getSpriteName(Power<?> context) {
 		return spriteName;
 	}
 	
 	public static final float ABILITY_ICON_BLIT_OFFSET = 5;
 	public void renderAbilityIcon(Power<?> context, AbilityConditionCheck moreContext, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+		//BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
+		renderAbilityIcon(context, guiGraphics, sprite, x, y, color);
+	}
+	
+	/** @deprecated Override the method above instead. */
+	@Deprecated(forRemoval = true)
+	public void renderAbilityIcon(Power<?> context, 
 			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
 	}
