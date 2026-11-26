@@ -119,7 +119,7 @@ public class ClAbilityInputPacket implements CustomPacketPayload {
 									baseAbility.name(), payload.aimTargetOnClick, power);
 							if (AbilityInput.withConditionCheck(abilityContainer, player)) {
 								AbilityInput.keyPress(payload.key, abilityContainer.ability,
-										player, payload.aimTargetOnClick, payload.extraData, 
+										player, abilityContainer.aimTarget, payload.extraData, 
 										payload.inputEvent.inputMethod, payload.timeTookToResolve, 
 										BufferingState.clickCanBuffer(), baseAbility.abilityId);
 							}
