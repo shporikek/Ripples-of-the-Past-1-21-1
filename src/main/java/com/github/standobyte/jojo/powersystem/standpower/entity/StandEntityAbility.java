@@ -13,6 +13,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -36,13 +37,15 @@ public class StandEntityAbility extends EntityActionAbility {
 	
 	
 	@Override
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (level.isClientSide()) return null;
 		
 		StandPower power = PowerClass.STAND.get(user); if (power == null) return null;
 		StandEntity standEntity = power.getSummonedStandEntity(); if (standEntity == null) return null;
-		return setOrBufferAction(level, user, standEntity, inputMethod, extraClientInput, clickHoldResolveTime, bufferingState);
+		return setOrBufferAction(level, user, standEntity, 
+				aimTarget, extraClientInput, 
+				inputMethod, clickHoldResolveTime, bufferingState);
 	}
 	
 	

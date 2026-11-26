@@ -4,7 +4,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.Nullable;
 
-import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.event.ModEventHooks;
 import com.github.standobyte.jojo.event.RipplesAbilityKeyPressEvent;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
@@ -74,8 +73,7 @@ public class AbilityInput {
 			action = event.newHeldInput;
 		}
 		else {
-			JojoMod.LOGGER.debug("  target - {}", aimTarget);
-			action = ability.onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+			action = ability.onKeyPress(level, user, aimTarget, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
 			if (bufferingState.canBuffer() && bufferingState.shouldBuffer) {
 				HeldInput heldInputObj = null;
 				ActionInputBuffer actionInputBuffer = ActionInputBuffer.get(user);

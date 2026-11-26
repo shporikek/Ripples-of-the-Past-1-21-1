@@ -20,6 +20,7 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.EntityComponentController;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.ClientEntityController;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.stand.ClientStandController;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -44,7 +45,7 @@ public class StandEntityManualControlToggle extends Ability {
 	}
 	
 	@Override
-	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {
 		if (!level.isClientSide() || ClientProxy.getClientPlayer() == user) {
 			boolean shift = extraClientInput.readBoolean();
 			StandEntity stand = StandUtil.getSummonedStand(user);

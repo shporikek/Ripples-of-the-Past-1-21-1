@@ -85,7 +85,7 @@ public class ActionInputBuffer {
 					Ability ability = abilities.inMovesetAndCanBeUsed.get(baseAbilityId.nameInMoveset());
 					BufferingState bufferingState = BufferingState.buffered();
 					ability.writeExtraInput(inputBuf, user, false);
-					HeldInput newAction = ability.onKeyPress(user.level(), user, inputBuf, 
+					HeldInput newAction = ability.onKeyPress(user.level(), user, abilityContainer.aimTarget, inputBuf, 
 							buffered.inputMethod, 0, bufferingState);
 					inputBuf.clear();
 					if (bufferingState.isActionSuccess) {

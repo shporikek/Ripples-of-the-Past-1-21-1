@@ -18,6 +18,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.powersystem.entityaction.netcode.SyncType;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,16 +50,18 @@ public class EntityActionAbility extends Ability implements EntityActionType {
 	
 	
 	@Override
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (level.isClientSide()) return null;
-		return setOrBufferAction(level, user, user, inputMethod, extraClientInput, clickHoldResolveTime, bufferingState);
+		return setOrBufferAction(level, user, user, 
+				aimTarget, extraClientInput, 
+				inputMethod, clickHoldResolveTime, bufferingState);
 	}
 	
 	@Nullable
 	public HeldInput setOrBufferAction(Level level, LivingEntity user, LivingEntity performer, 
-			InputMethod inputMethod, FriendlyByteBuf extraClientInput, 
-			float skipWindupTime, BufferingState bufferingState) {
+			ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float skipWindupTime, BufferingState bufferingState) {
 		if (user == null || inputMethod == null) return null;
 		EntityActionInstance action = initActionOnAbilityUse(level, user, performer, extraClientInput);
 		if (action == null) return null;

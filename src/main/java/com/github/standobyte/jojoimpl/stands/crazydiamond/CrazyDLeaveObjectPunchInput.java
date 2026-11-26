@@ -11,6 +11,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchChargedAbility.StandEntityChargedHeavy;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -39,7 +40,7 @@ public class CrazyDLeaveObjectPunchInput extends Ability {
 	}
 	
 	@Override
-	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {
 		if (!level.isClientSide()) {
 			StandPower standPower = StandPower.get(user);				if (standPower == null) return;
 			StandEntity stand = standPower.getSummonedStandEntity();	if (stand == null) return;

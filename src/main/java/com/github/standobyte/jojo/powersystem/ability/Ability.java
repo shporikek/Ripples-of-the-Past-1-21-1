@@ -274,26 +274,43 @@ public class Ability {
 	 */
 	@ApiStatus.OverrideOnly
 	@Nullable
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		bufferingState.isActionSuccess = true;
-		onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime);
+		
+		HeldInput deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+		deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime);
+		if (deprecated != null) return deprecated;
+
 		onClick(level, user, extraClientInput);
+		onClick(level, user, aimTarget, extraClientInput);
 		return null;
 	}
 	
-	/** @deprecated Add a {@link BufferingState} argument to the end of this method's signature when overriding it. */
-	@Deprecated
+	/** @deprecated Override the method above instead. */
+	@Deprecated(forRemoval = true)
+	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
+		return null;
+	}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated(forRemoval = true)
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime) {
 		return null;
 	}
-
+	
 	/**
-	 * A simplified version of {@link Ability#onKeyPress(Level, LivingEntity, FriendlyByteBuf, InputMethod, float)}, 
+	 * A simplified version of {@link Ability#onKeyPress(Level, LivingEntity, ActionTarget, FriendlyByteBuf, InputMethod, float, BufferingState)}, 
 	 * when all you want is to just do something the moment user clicks the ability
 	 */
 	@ApiStatus.OverrideOnly
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated(forRemoval = true)
 	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {}
 	
 	
