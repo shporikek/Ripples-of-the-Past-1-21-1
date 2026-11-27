@@ -15,6 +15,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.AbilityUsageGroup;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
@@ -64,7 +65,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
 		StandPower standPower = PowerClass.STAND.cast(context);
 		if (standPower != null) {
 			StandEntity standEntity = standPower.getSummonedStandEntity();
@@ -75,7 +76,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 			}
 		}
 		
-		return super.replaceWithSubAbility(context, abilities);
+		return super.replaceWithSubAbility(context, moreContext, abilities);
 	}
 	
 	

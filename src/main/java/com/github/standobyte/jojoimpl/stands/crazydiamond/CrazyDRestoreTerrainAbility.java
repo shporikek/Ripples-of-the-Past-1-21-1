@@ -36,8 +36,8 @@ import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
-import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
@@ -99,7 +99,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	
 	
 	@Override
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
 		FoundAnchor anchor = CrazyDAnchorBlockAbility.getItemToUseAsAnchor(PowerClass.STAND.cast(context));
 		if (anchor != null) {
 			Ability anchorAbility = abilities.getContextVariation("block_anchor");
@@ -108,7 +108,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 			}
 		}
 		
-		return super.replaceWithSubAbility(context, abilities);
+		return super.replaceWithSubAbility(context, moreContext, abilities);
 	}
 
 	@Override

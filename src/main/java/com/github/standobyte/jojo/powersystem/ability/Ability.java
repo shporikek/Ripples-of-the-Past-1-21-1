@@ -108,14 +108,6 @@ public class Ability {
 	
 	
 	// Most of the methods below are called in AvailableAbilities#update(Power, Moveset)
-
-	/**
-	 * @deprecated Override {@link Ability#replaceWithSubAbility(Power, AvailableAbilities)} instead, this one is not used.
-	 */
-	@Deprecated
-	public Ability replaceWithSubAbility(Power<?> context) {
-		return replaceWithSubAbility(context, null);
-	}
 	
 	/**
 	 * @return A variation of this ability depending on the context
@@ -125,8 +117,25 @@ public class Ability {
 	 */
 	@ApiStatus.OverrideOnly
 	@Nullable
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
+		Ability deprecated = replaceWithSubAbility(context, abilities);
+		if (deprecated != null) return deprecated;
+		deprecated = replaceWithSubAbility(context);
+		if (deprecated != null) return deprecated;
+		
 		return this;
+	}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated
+	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+		return null;
+	}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated
+	public Ability replaceWithSubAbility(Power<?> context) {
+		return null;
 	}
 	
 	/**

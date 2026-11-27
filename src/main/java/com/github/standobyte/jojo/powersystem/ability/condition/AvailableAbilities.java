@@ -23,7 +23,6 @@ import net.minecraft.world.entity.LivingEntity;
 
 public class AvailableAbilities {
 	public final Map<String, AbilityConditionCheck> _inMoveset = new HashMap<>();
-	public final Map<String, Ability> inMovesetAndCanBeUsed = new HashMap<>();
 	public StandFinisherCheck standFinisherCheckLast = new StandFinisherCheck();
 	
 	public AvailableAbilities() {}
@@ -57,7 +56,7 @@ public class AvailableAbilities {
 		
 		for (var abilityEntry : _inMoveset.entrySet()) {
 			AbilityConditionCheck abilityContainer = abilityEntry.getValue();
-			Ability contextVariation = abilityContainer.ability.replaceWithSubAbility(power, this);
+			Ability contextVariation = abilityContainer.ability.replaceWithSubAbility(power, abilityContainer, this);
 			if (contextVariation != null && contextVariation.isAbilityAvailable(power)) {
 				abilityEntry.setValue(getContainerFor(contextVariation));
 			}
@@ -78,14 +77,6 @@ public class AvailableAbilities {
 		for (AbilityConditionCheck abilityContainer : visibleIter) {
 			Ability ability = abilityContainer.ability;
 			ability.onConditionCheck(ctxInstance, this, abilityContainer, userIsTheClient);
-		}
-		
-		inMovesetAndCanBeUsed.clear();
-		for (var abilityEntry : _inMoveset.entrySet()) {
-			AbilityConditionCheck ability = abilityEntry.getValue();
-			if (ability.conditionCheck.positive()) {
-				inMovesetAndCanBeUsed.put(abilityEntry.getKey(), ability.ability);
-			}
 		}
 	}
 	
