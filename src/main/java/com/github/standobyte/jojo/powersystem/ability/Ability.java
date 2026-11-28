@@ -264,7 +264,7 @@ public class Ability {
 	}
 	
 	/** @deprecated Override the method above instead. */
-	@Deprecated(forRemoval = true)
+	@Deprecated()
 	public Component getNameWithContext(Power<?> context) {
 		return getName(context);
 	}
@@ -275,7 +275,7 @@ public class Ability {
 	}
 
 	/** @deprecated Override the method above instead. */
-	@Deprecated(forRemoval = true)
+	@Deprecated()
 	public String getSpriteName(Power<?> context) {
 		return spriteName;
 	}
@@ -288,7 +288,7 @@ public class Ability {
 	}
 	
 	/** @deprecated Override the method above instead. */
-	@Deprecated(forRemoval = true)
+	@Deprecated()
 	public void renderAbilityIcon(Power<?> context, 
 			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
@@ -320,14 +320,14 @@ public class Ability {
 	}
 	
 	/** @deprecated Override the method above instead. */
-	@Deprecated(forRemoval = true)
+	@Deprecated()
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		return null;
 	}
 
 	/** @deprecated Override the method above instead. */
-	@Deprecated(forRemoval = true)
+	@Deprecated()
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime) {
 		return null;
@@ -341,7 +341,7 @@ public class Ability {
 	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {}
 
 	/** @deprecated Override the method above instead. */
-	@Deprecated(forRemoval = true)
+	@Deprecated()
 	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {}
 	
 	
