@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -95,6 +96,16 @@ public record ContainerSlotInput(
 	}
 
 	// TODO identify EquipmentSlot and make a getter
+	
+	@Nullable
+	public Slot getSlot(AbstractContainerMenu containerMenu) {
+		if (containerMenu.containerId == this.containerId()) {
+			Slot slot = containerMenu.getSlot(this.slotNum());
+			return slot;
+		}
+
+		return null;
+	}
 	
 	public ItemStack getItem(Player player) {
 		Slot slot = getSlot(player);

@@ -14,11 +14,13 @@ import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -45,6 +47,18 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 		super(effectType);
 		removeOnUserLogout = true;
 	}
+
+	protected abstract void start();
+	protected abstract void tick();
+	protected abstract void stop();
+	
+	public boolean punchTargetPre(EntityActionInstance action, ActionTarget target, DamageSource damageSource) {
+		return false;
+	}
+	
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {}
+	
+	
 	
 	protected void initStandPower(StandPower userPower) {
 		this.userPower = userPower;
@@ -136,6 +150,10 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 			}
 		}
 		
+		//if (standAction != null && standAction.isOver()) {
+		//	standAction = null;
+		//}
+		
 		super.onTick();
 	}
 
@@ -211,10 +229,6 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 		}
 		super.onStop();
 	}
-
-	protected abstract void start();
-	protected abstract void tick();
-	protected abstract void stop();
 	
 	protected boolean shouldClearTarget(Entity target, @Nullable LivingEntity targetLiving) {
 		return targetLiving != null && targetLiving.isDeadOrDying();

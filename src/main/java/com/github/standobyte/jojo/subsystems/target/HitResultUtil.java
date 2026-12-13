@@ -5,6 +5,8 @@ import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
+import com.github.standobyte.jojo.util.functions.AttributeUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -27,7 +29,8 @@ public class HitResultUtil {
 
 	public static ActionTarget clipEntityLook(LivingEntity aiming, Predicate<Entity> entityFilter, double standPrecision) {
 		return HitResultUtil.clip(aiming.getEyePosition(), aiming.getLookAngle(), 
-				aiming.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE), aiming.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), 
+				AttributeUtil.getValueOrDefault(aiming, Attributes.BLOCK_INTERACTION_RANGE), 
+				AttributeUtil.getValueOrDefault(aiming, Attributes.ENTITY_INTERACTION_RANGE), 
 				aiming.level(), entityFilter, 
 				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 
 				aiming, standPrecision);
@@ -206,5 +209,29 @@ public class HitResultUtil {
 					return BlockHitResult.miss(ctx.getTo(), Direction./*getApproximateNearest*/getNearest(clipVec.x, clipVec.y, clipVec.z), BlockPos.containing(ctx.getTo()));
 				});
 	}
+	
+	
+	
+	public static AABBClip getClipPos(Entity aiming, AABB target) {
+		return getClipPos(aiming.getEyePosition(), aiming.getLookAngle(), target);
+	}
+	
+	public static AABBClip getClipPos(Vec3 start, Vec3 clipVec, AABB target) {
+		if (target.contains(start)) {
+			return new AABBClip(start, start, start);
+		}
+		double distX = withMaxAbs(target.minX - start.x, target.maxX - start.x);
+		double distY = withMaxAbs(target.minY - start.y, target.maxY - start.y);
+		double distZ = withMaxAbs(target.minZ - start.z, target.maxZ - start.z);
+		Vec3 end = start.add(clipVec.scale(Mth.length(distX, distY, distZ)));
+		Optional<Vec3> clip = target.clip(start, end);
+		return new AABBClip(clip.orElse(null), start, end);
+	}
+	
+	static double withMaxAbs(double a, double b) {
+		return Math.abs(a) >= Math.abs(b) ? a : b;
+	}
+	
+	public static record AABBClip(@Nullable Vec3 clipPoint, Vec3 clipStart, Vec3 clipEnd) {}
 
 }

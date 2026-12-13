@@ -1,5 +1,6 @@
 package com.github.standobyte.jojo.util.functions;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -12,6 +13,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -103,7 +105,31 @@ public class ItemUtil {
 			return itementity;
 		}
 	}
-	
+
+	public static boolean shrinkItems(Container inventory, ItemStack searchedItem, int count) {
+		int found = 0;
+		List<ItemStack> fittingItems = new ArrayList<>();
+		for (int i = 0; i < inventory.getContainerSize() && found < count; i++) {
+			ItemStack invItem = inventory.getItem(i);
+			if (!invItem.isEmpty() && ItemStack.isSameItemSameComponents(invItem, searchedItem)) {
+				fittingItems.add(invItem);
+				found = Math.min(count, found + invItem.getCount());
+			}
+		}
+
+		if (found < count) {
+			return false;
+		}
+		found = count;
+
+		for (ItemStack fittingItem : fittingItems) {
+			int toShrink = Math.min(found, fittingItem.getCount());
+			fittingItem.shrink(toShrink);
+			found -= toShrink;
+		}
+		return true;
+	}
+
 	public static List<ItemStack> turnBlockToItem(BlockState blockState, ServerLevel level, BlockPos blockPos, @Nullable Entity entity) {
 		ItemStack itemstack = new ItemStack(Items.DIAMOND_AXE);
 		EnchantmentHelper.enchantItemFromProvider(

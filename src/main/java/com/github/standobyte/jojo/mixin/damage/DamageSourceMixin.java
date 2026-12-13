@@ -17,6 +17,7 @@ public class DamageSourceMixin implements DamageSourceModified {
 	private float jojo_ripples$knockbackMultiplier = 1;
 	private float jojo_ripples$verticalKnockbackStrength = 0;
 	private float jojo_ripples$verticalKnockbackAngleRatio = 0;
+	private boolean jojo_ripples$isNonLethal = false;
 	@Unique private boolean disableKBImpact = false;
 	@Unique private Explosion causingExplosion = null;
 	
@@ -89,6 +90,16 @@ public class DamageSourceMixin implements DamageSourceModified {
 	@Override
 	public float jojo_ripples$verticalKnockbackAngleRatio() {
 		return jojo_ripples$verticalKnockbackAngleRatio;
+	}
+
+	@Override
+	public void jojo_ripples$setNonLethal() {
+		jojo_ripples$isNonLethal = true;
+	}
+	
+	@Override
+	public boolean jojo_ripples$isNonLethal() {
+		return jojo_ripples$isNonLethal;
 	}
 	
 	@Override

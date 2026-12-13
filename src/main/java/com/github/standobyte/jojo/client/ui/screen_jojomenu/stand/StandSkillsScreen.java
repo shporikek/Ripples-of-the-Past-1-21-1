@@ -19,7 +19,7 @@ import com.github.standobyte.jojo.client.ui.screen_jojomenu.Tab;
 import com.github.standobyte.jojo.client.ui.screen_jojomenu.TabCategory;
 import com.github.standobyte.jojo.client.ui.screen_widgets.PaperCornerTurnOverButton;
 import com.github.standobyte.jojo.client.ui.screen_widgets.ScrolleableButtonList;
-import com.github.standobyte.jojo.client.ui.skill_tree.DrawStandSkillIcon;
+import com.github.standobyte.jojo.client.ui.skill_tree.StandSkillIconRenderer;
 import com.github.standobyte.jojo.client.ui.skill_tree.SkillHolder;
 import com.github.standobyte.jojo.client.ui.skill_tree.SkillNodeUI;
 import com.github.standobyte.jojo.client.ui.skill_tree.Sprites32x32;
@@ -44,6 +44,7 @@ import com.github.standobyte.jojo.powersystem.standpower.type.StandTypePersisten
 import com.github.standobyte.jojo.powersystem.standpower.type.StandTypePersistentData.StandExpSummary;
 import com.github.standobyte.jojo.powersystem.unlockableskill.ClLearnSkillPacket;
 import com.github.standobyte.jojo.powersystem.unlockableskill.UnlockableSkill;
+import com.github.standobyte.jojo.powersystem.unlockableskill.UnlockableSkill.DevStatus;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -317,7 +318,7 @@ public class StandSkillsScreen extends Screen implements IJojoMenuScreen {
 						case IMPLEMENTED -> {}
 					}
 					
-					if (!levelingData.isSkillUnlocked(hoveredSkill.skillName)) {
+					if (!levelingData.isSkillUnlocked(hoveredSkill.skillName) && hoveredSkill.implemented != DevStatus.NYI) {
 						int expCostColor = getExpCostColor(hoveredSkill);
 						Component expCost = Component.literal(IconSymbols.STAND_EXP + String.valueOf(hoveredSkill.getExpToUnlock()))
 								.withStyle(Style.EMPTY.withColor(expCostColor));
@@ -417,10 +418,10 @@ public class StandSkillsScreen extends Screen implements IJojoMenuScreen {
 				SELECTED_SKILL.render(guiGraphics.pose(), left - 1, top - 3, screen.standSkin.getColors().text_white_bg());
 			}
 			
-			DrawStandSkillIcon.drawSkillIcon(skill, 
+			skill.skillIconRendering.drawSkillIcon(skill, 
 					screen.abilityIconSprites, screen.standSkin, 
 					guiGraphics, left, top,
-					DrawStandSkillIcon.drawnAsSilhouette(isUnlocked, screen.unlockSkillChecks.get(skill.skillName)));
+					StandSkillIconRenderer.drawnAsSilhouette(isUnlocked, screen.unlockSkillChecks.get(skill.skillName)));
 			
 			if (isUnlocked) {
 				guiGraphics.drawString(screen.font, String.valueOf(IconSymbols.CHECKMARK), left + 18, top + 4, 0xFFFFFFFF);

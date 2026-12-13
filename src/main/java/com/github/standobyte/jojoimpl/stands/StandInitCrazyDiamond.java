@@ -65,6 +65,7 @@ public class StandInitCrazyDiamond {
 				.addAbility("block_toss", ModStandAbilities.BLOCK_TOSS)
 				.addAbility("bearing_shot", ModStandAbilities.BEARING_SHOT)
 
+				.addAbility("hit_armor_fix", ModStandAbilities.CD_FIX_ARMOR_ON_PUNCH)
 				.addAbility("leave_object", ModStandAbilities.CD_LEAVE_OBJECT_ON_PUNCH)
 				.addAbility("mishealing_punch", ModStandAbilities.CD_MISHEAL_ON_PUNCH)
 				.addAbility("fuse_with_rock", ModStandAbilities.CD_ANGELO_ROCK_ON_PUNCH)
@@ -72,6 +73,7 @@ public class StandInitCrazyDiamond {
 				.addAbility("repair_item", ModStandAbilities.CD_REPAIR_ITEM)
 				.addAbility("uncraft", ModStandAbilities.CD_UNCRAFT_ITEM)
 				.addAbility("heal", ModStandAbilities.CD_HEAL)
+				.addAbility("fix_broken_entity", ModStandAbilities.CD_FIX_BROKEN_ENTITY)
 				.addAbility("revert_state", ModStandAbilities.CD_REVERT_STATE)
 				.addAbility("restore_terrain", ModStandAbilities.CD_RESTORE_TERRAIN)
 				.addAbility("block_anchor", ModStandAbilities.CD_ANCHOR_MOVE)
@@ -99,7 +101,7 @@ public class StandInitCrazyDiamond {
 					.addToHotbar("heal", 0, InputMethod.HOLD)
 //					.addHotbarSlotVariation("revert_state", "heal", InputKey.Modifier.CONTROL, InputMethod.HOLD)
 					.addToHotbar("restore_terrain", 0, InputMethod.HOLD)
-					.addHotbarSlotVariation("create_wall", "restore_terrain", InputKey.Modifier.CONTROL, InputMethod.CLICK)
+					.addHotbarSlotVariation("create_wall", "restore_terrain", InputKey.Modifier.CONTROL, InputMethod.HOLD)
 				.finalizeControlScheme()
 
 
@@ -121,7 +123,7 @@ public class StandInitCrazyDiamond {
 					.bind("heal", InputMethod.HOLD, InputKey.C)
 //					.bind("revert_state", InputMethod.HOLD, InputKey.C.withModifier(InputKey.Modifier.CONTROL))
 					.bind("restore_terrain", InputMethod.HOLD, InputKey.V)
-					.bind("create_wall", InputMethod.CLICK, InputKey.V.withModifier(InputKey.Modifier.CONTROL))
+					.bind("create_wall", InputMethod.HOLD, InputKey.V.withModifier(InputKey.Modifier.CONTROL))
 				.finalizeControlScheme()
 
 
@@ -129,18 +131,18 @@ public class StandInitCrazyDiamond {
 				.addSkill(StandUnlockableSkill.startingAbility("barrage"))
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_punch"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("hit_armor_fix", 200)
-						.setNotYetImplemented()
+						.setIncomplete()
 						.prerequisiteSkill("repair_item"))
 				.addSkill(StandUnlockableSkill.startingAbility("finisher"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("mishealing_punch", 200)
-						.setNotYetImplemented()
+						.setIncomplete()
 						.prerequisiteSkill("heal"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("fuse_with_rock", 200)
-						.setNotYetImplemented()
+						.setIncomplete()
 						.prerequisiteSkill("heal", "restore_terrain"))
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_charged"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("leave_object", 200)
-						.setNotYetImplemented()
+						.setIncomplete()
 						.prerequisiteSkill("heal"))
 
 				.addSkill(StandUnlockableSkill.startingAbility("grab")
@@ -152,7 +154,8 @@ public class StandInitCrazyDiamond {
 						.setIncomplete())
 				
 				.addManualControlSkill()
-				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill())
+				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill()
+						.setIncomplete())
 				
 				.addSkill(StandUnlockableSkill.unlockableAbility("leap", 250)
 						.setNotYetImplemented())
@@ -168,14 +171,14 @@ public class StandInitCrazyDiamond {
 
 				.addSkill(StandUnlockableSkill.unlockableAbility("heal", 100))
 				.addSkill(StandUnlockableSkill.unlockableAbility("fix_broken_entity", 0)
-						.setNotYetImplemented()
+						.setIncomplete()
 						.prerequisiteSkill("heal"))
 
 				.addSkill(StandUnlockableSkill.unlockableAbility("restore_terrain", 150))
 				.addSkill(StandUnlockableSkill.unlockableAbility("block_anchor", 0)
+						.setIncomplete()
 						.prerequisiteSkill("restore_terrain"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("create_wall", 50)
-						.setNotYetImplemented()
 						.prerequisiteSkill("restore_terrain"))
 				
 				.addSkill(StandUnlockableSkill.unlockableAbility("revert_state", 100)

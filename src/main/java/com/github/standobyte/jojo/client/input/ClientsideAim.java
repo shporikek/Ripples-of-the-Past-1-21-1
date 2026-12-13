@@ -1,5 +1,7 @@
 package com.github.standobyte.jojo.client.input;
 
+import javax.annotation.Nullable;
+
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.util.functions.ClientUtil;
 import com.github.standobyte.jojo.network.c2s.ClAimTargetPacket;
@@ -29,6 +31,18 @@ public class ClientsideAim {
 	public static ActionTarget cameraEntityAimTarget = ActionTarget.EMPTY;
 	public static ActionTargetAim playerAim = new ActionTargetAim();
 	public static ActionTargetAim standAim = new ActionTargetAim();
+	
+	@Nullable
+	public static LivingEntity getCameraLivingEntity(Minecraft mc) {
+		Entity cameraEntity = mc.getCameraEntity();
+		if (cameraEntity != null  && cameraEntity == mc.player || cameraEntity == null) {
+			return mc.player;
+		}
+		if (cameraEntity instanceof LivingEntity livingCameraEntity) {
+			return livingCameraEntity;
+		}
+		return null;
+	}
 	
 	public static void updateTarget(Minecraft mc, float partialTick) {
 		cameraEntityAimTarget = ActionTarget.EMPTY;

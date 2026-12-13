@@ -192,22 +192,20 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 								stand.getSoundSource(), 1, 1);
 					}
 					DamageSource dmgSource = makePunchDamageSource();
-					float dmgAmount = StandStatFormulas.getHeavyAttackDamage(stand.getAttackDamage());
+					double standStrength = stand.getAttackDamage();
+					float dmgAmount = StandStatFormulas.getHeavyAttackDamage(standStrength);
 					boolean isFinisher = stand.getFinisherMeter() >= 1;
 					
-					float _explRadius = (float) stand.getAttackDamage() * 0.125f;
+					float _explRadius = (float) standStrength * 0.125f;
 					if (isFinisher) {
 						_explRadius = Math.min(_explRadius * 2f, _explRadius + 1);
 					}
 					final float explRadius = Math.min(_explRadius, 10);
 
-					switch (target.getType()) {
-						case ENTITY -> hitEntity(target, level, stand, dmgSource, dmgAmount, explRadius);
-						case BLOCK -> hitBlock(target, level, stand, dmgSource, dmgAmount, explRadius);
-						case EMPTY -> {}
-					}
+					standPunch(target, dmgSource, 
+							() -> hitEntity(target, level, stand, dmgSource, dmgAmount, explRadius), 
+							() -> hitBlock(target, level, stand, dmgSource, dmgAmount, explRadius));
 
-					punchedTarget = target;
 					standPower.consumeStamina(50);
 					stand.consumeFinisherMeter(1.0001f);
 				}
@@ -220,40 +218,48 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 			}
 		}
 		
-		protected void hitEntity(ActionTarget target, Level level, StandEntity stand, 
+		protected boolean hitEntity(ActionTarget target, Level level, StandEntity stand, 
 				DamageSource dmgSource, float dmgAmount, float explRadius) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
 				addKnockback(dmgSource);
 				boolean hurt = standEntityAttack(stand, targetLiving, dmgSource, dmgAmount);
-
 				if (hurt) {
-					Entity knockedBack = targetEntity;
-					
-					EntityActionInstance targetAction = LivingComponentAction.getCurEntityAction(targetLiving);
-					if (targetAction != null) {
-						if (targetAction instanceof StandEntityBarrageAbility.StandEntityBarrage) {
-							targetAction.setPhaseStart(ActionPhase.RECOVERY);
-							targetAction.syncPhaseChanges();
-						}
-					}
-					
-					if (targetEntity instanceof StandEntity targetStand) {
-						LivingEntity standUser = targetStand.getUser();
-						if (standUser != null) {
-							knockedBack = standUser;
-						}
-					}
+					onHeavyPunchHurtTarget(stand, targetLiving, dmgSource, dmgAmount, explRadius);
+					return true;
+				}
+			}
+			
+			return false;
+		}
+		
+		public static void onHeavyPunchHurtTarget(StandEntity stand, LivingEntity targetEntity, 
+				DamageSource dmgSource, float dmgAmount, float explRadius) {
+			Entity knockedBack = targetEntity;
+			
+			EntityActionInstance targetAction = LivingComponentAction.getCurEntityAction(targetEntity);
+			if (targetAction != null) {
+				if (targetAction instanceof StandEntityBarrageAbility.StandEntityBarrage) {
+					targetAction.setPhaseStart(ActionPhase.RECOVERY);
+					targetAction.syncPhaseChanges();
+				}
+			}
+			
+			if (targetEntity instanceof StandEntity targetStand) {
+				LivingEntity standUser = targetStand.getUser();
+				if (standUser != null) {
+					knockedBack = standUser;
+				}
+			}
 
-					DamageSourceModified _dmgSource = (DamageSourceModified) dmgSource;
-					if (!_dmgSource.jojo_ripples$getDisabledKBImpact()) {
-						KnockbackCollisionImpact kbImpact = KnockbackCollisionImpact.getHandler(knockedBack);
-						if (kbImpact != null) {
-							kbImpact
-							.onPunchSetKnockbackImpact(knockedBack.getDeltaMovement(), stand)
-							.withImpactExplosion(explRadius, null, 0);
-						}
-					}
+			DamageSourceModified _dmgSource = (DamageSourceModified) dmgSource;
+			if (!_dmgSource.jojo_ripples$getDisabledKBImpact()) {
+				Entity _knockedBack = knockedBack;
+				KnockbackCollisionImpact kbImpact = KnockbackCollisionImpact.getHandler(_knockedBack);
+				if (kbImpact != null) {
+					kbImpact
+					.onPunchSetKnockbackImpact(_knockedBack.getDeltaMovement(), stand, dmgSource)
+					.withImpactExplosion(explRadius, null, 0);
 				}
 			}
 		}
@@ -263,7 +269,7 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 			knockback.jojo_ripples$modifyKnockback(1f, 1);
 		}
 		
-		protected void hitBlock(ActionTarget target, Level level, StandEntity stand, 
+		protected boolean hitBlock(ActionTarget target, Level level, StandEntity stand, 
 				DamageSource dmgSource, float dmgAmount, float explRadius) {
 			BlockPos blockPos = target.getBlockPos();
 			Direction face = target.getFace();
@@ -279,6 +285,8 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 					.aoeDamage(aoeDmg)
 					.createBlockShards(stand.getAttackDamage(), stand.getPrecision());
 			CustomExplosion.explode(explosion);
+			
+			return true;
 		}
 
 		protected ActionTarget getPunchTarget(StandEntity stand) {

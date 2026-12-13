@@ -10,8 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiPredicate;
-import java.util.function.Predicate;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -21,12 +20,15 @@ import org.apache.commons.lang3.mutable.MutableInt;
 import org.apache.commons.lang3.tuple.Pair;
 
 import com.github.standobyte.jojo.client.ClientGlobals;
+import com.github.standobyte.jojo.client.entityanim.LivingAnimState;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstance;
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
 import com.github.standobyte.jojo.entityattachment.ComponentUtil;
+import com.github.standobyte.jojo.entityattachment.syncheddata.DataParameter;
 import com.github.standobyte.jojo.entityattachment.syncheddata.SyncedDataHolderExtended;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
+import com.github.standobyte.jojo.init.ModEntityDataSerializers;
 import com.github.standobyte.jojo.init.ModParticles;
 import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.mechanics.resolve.ResolveModeEffect;
@@ -37,23 +39,27 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
-import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
+import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker;
 import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracker;
 import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracking;
 import com.github.standobyte.jojo.util.OOPMoment;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.XpFormulas;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility.BarrageVisuals;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility.BarrageVisualsAnimTimer;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAnchorBlockAbility.FoundAnchor;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BlockBreaking;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BrokenBlocksChunkData;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.CDBlocksRestoredPacket;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.CDMisplacedBlock;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.EntityMadeFromBlock;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.EntityMadeFromBlock.EntityReference;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlockInfo;
@@ -68,6 +74,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -81,6 +88,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -95,6 +103,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public CrazyDRestoreTerrainAbility(AbilityType<?> abilityType, AbilityId abilityId) {
 		super(abilityType, abilityId, TerrainRestoration::new);
 		setButtonHoldPhase(ActionPhase.PERFORM);
+		setDefaultPhaseLength(ActionPhase.RECOVERY, StandEntityBarrageAbility.RECOVERY_LENGTH);
 	}
 	
 	
@@ -110,33 +119,14 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		
 		return super.replaceWithSubAbility(context, moreContext, abilities);
 	}
-
-	@Override
-	public ConditionCheck checkSpecificConditions(Power<?> context) {
-//		StandPower standPower = PowerClass.STAND.cast(context);
-//		if (standPower.userStandEffects.getEffects().anyMatch(
-//				effect -> effect.effectType == ModStandAbilities._PLACEHOLDER_CD_TURN_INTO_ANGELO_ROCK_EFFECT.get())) {
-//			return ConditionCheck.NEGATIVE;
-//		}
-//		LivingEntity user = context.getUser();
-//		Entity cameraEntity = restorationCenterEntity(user, standPower);
-//		Vec3i eyePosI = eyePos(cameraEntity);
-//		boolean hasResolveEffect = user.hasEffect(ModStatusEffects.RESOLVE);
-//		boolean onlyAimedAt = user.isShiftKeyDown();
-//		Level level = user.level();
-//		if (getBlocksInRange(level, user, eyePosI, restorationDistManhattan(hasResolveEffect), 
-//				block -> blockPosSelectedForRestoration(block, cameraEntity, cameraEntity.getLookAngle(), 
-//						cameraEntity.getEyePosition(1.0F), eyePosI, hasResolveEffect, onlyAimedAt)).count() == 0) {
-//			// FIXME !!!! NEGATIVE_CONTINUE_HOLD
-//			return ConditionCheck.NEGATIVE;
-//		}
-		return super.checkSpecificConditions(context);
-	}
 	
 	
 	public static class TerrainRestoration extends EntityActionInstance implements SyncedDataHolderExtended {
 		public boolean useOtherPlayersInventories = false;
 		public CrazyDRestoreTerrainAbility terrainRestoreAbility;
+		protected boolean startedFixing;
+		protected boolean startedBarraging;
+		protected BarrageVisualsAnimTimer clBarrageVisualsTimer = new BarrageVisualsAnimTimer();
 
 		public TerrainRestoration(EntityActionType ability) {
 			super(ability);
@@ -151,78 +141,119 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		// FIXME (1.16.5) try to mitigate the fps drops when lots of blocks are restored simultaneously
 		@Override
 		public void actionTick() {
-			LivingEntity user = getPowerUser();
-			Level level = user.level();
+			StandEntity stand = performer instanceof StandEntity __ ? __ : null;
+			Level level = level();
 			if (!level.isClientSide()) {
-				StandPower userPower = StandPower.get(user);
-				LivingEntity standEntity = getPerformer();
-				ServerLevel serverLevel = (ServerLevel) level;
-				
-				Player playerUser = user instanceof Player ? (Player) user : null;
-				boolean creative = playerUser != null ? playerUser.getAbilities().instabuild : false;
-				Entity cameraEntity = restorationCenterEntity(user, userPower);
-				boolean resolveEffect = ResolveModeEffect.getResolveEffectLvl(user) >= 0;
-				int manhattanRange = restorationDistManhattan(resolveEffect);
-				Vec3i eyePos = eyePos(cameraEntity);
-				Vec3 lookVec = cameraEntity.getLookAngle();
-				Vec3 eyePosD = cameraEntity.getEyePosition(1.0F);
-				// TODO terrain restoration stamina cost
-				float staminaPerBlock = 0; // getStaminaCostPerBlock(userPower);
-				
-				int blocksToRestore;
-				if (resolveEffect) blocksToRestore = 64;
-				else {
-					blocksToRestore = blocksPerTick((StandEntity) standEntity);
-					if (staminaPerBlock > 0) {
-						blocksToRestore = Math.min(blocksToRestore, (int) (userPower.getStamina() / staminaPerBlock));
+				if (phase == ActionPhase.PERFORM) {
+					LivingEntity user = getPowerUser();
+					StandPower userPower = StandPower.get(user);
+					ServerLevel serverLevel = (ServerLevel) level;
+					
+					Player playerUser = user instanceof Player ? (Player) user : null;
+					boolean creative = playerUser != null ? playerUser.getAbilities().instabuild : false;
+					
+					Entity cameraEntity = restorationCenterEntity(user, userPower);
+					boolean resolveEffect = ResolveModeEffect.getResolveEffectLvl(user) >= 0;
+					int manhattanRange = restorationDistManhattan(resolveEffect);
+					Vec3 eyePos = cameraEntity.getEyePosition(1.0F);
+					Vec3i eyePosI = MathUtil.closestIntVec(eyePos);
+					Vec3 lookVec = cameraEntity.getLookAngle();
+					
+					// TODO terrain restoration stamina cost
+					float staminaPerBlock = 0; // getStaminaCostPerBlock(userPower);
+					
+					double blocksPerTick = blocksPerTick(stand);
+					int blocksToRestore;
+					if (resolveEffect) blocksToRestore = 64;
+					else {
+						blocksToRestore = MathUtil.fractionRandomInc(blocksPerTick);
+						if (staminaPerBlock > 0) {
+							blocksToRestore = Math.min(blocksToRestore, (int) (userPower.getStamina() / staminaPerBlock));
+						}
+					}
+					boolean onlyAimedAt = user.isShiftKeyDown();
+					
+					Set<BlockPos> originalPosOccupied = new HashSet<>();
+					Collection<BlockToFix<?>> blocks = terrainRestoreAbility.getFixableBlocksInRange(serverLevel, 
+							eyePosI, manhattanRange, lookVec, eyePos, resolveEffect, onlyAimedAt,
+							originalPosOccupied::add);
+					
+					AABB area = cameraEntity.getBoundingBox().inflate(manhattanRange * 2);
+					Vec3 center = area.getCenter();
+					List<ItemStack> itemsSource = sourceItemStacks(area, center, user, level, 
+							SourceType.MOB_HELD.fromAllNearby(), 
+							SourceType.ITEM_ENTITY.fromAllNearby(), 
+							playerUser != null ? SourceType.PLAYER_INVENTORY.from(playerUser) : null, 
+									useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
+					
+					RestoreResult result = restoreBlocks(serverLevel, performer, blocks.stream(), 
+							blocksToRestore, eyePosI, 
+							creative, resolveEffect && !onlyAimedAt, 
+							playerUser, itemsSource);
+					result.blocksToForget.addAll(originalPosOccupied);
+					
+					synchedData.set(IS_RESTORING, result.isRestoring);
+					if (result.blockForStaminaCost > 0) {
+						userPower.consumeStamina(staminaPerBlock * result.blockForStaminaCost);
+						userPower.addExp(result.blockForStaminaCost * 0.04f);
+					}
+					
+					if (startedFixing) {
+						startedBarraging |= resolveEffect || blocks.size() >= Math.max((int) (blocksPerTick * 5), 1);
+						if (startedBarraging) {
+							int count = result.blocksFixParticles.size();
+							Optional<Vec3> fixedBlocksAt = result.blocksFixParticles.stream()
+									.map(pos -> new Vec3((double) pos.getX() / count, (double) pos.getY() / count, (double) pos.getZ() / count)) // divide each vector early to avoid integer overflow
+									.reduce(Vec3::add);
+							BARRAGE_VISUALS.set(synchedData, new BarrageVisuals(startedFixing, fixedBlocksAt));
+						}
 					}
 				}
-				boolean onlyAimedAt = user.isShiftKeyDown();
+			}
+			else {
+				BARRAGE_VISUALS.get(synchedData).clientTick(stand, clBarrageVisualsTimer);
+			}
+		}
+		
+		@Override
+		public void onSetPhase(ActionPhase newPhase) {
+			if (newPhase == ActionPhase.RECOVERY) {
+				userWalkSpeed = 1;
+				if (performer instanceof StandEntity stand) {
+					stand.offsetFromUser.resetToIdle();
+				}
+				synchedData.set(IS_RESTORING, false);
+				BARRAGE_VISUALS.set(synchedData, BarrageVisuals.NOT_BARRAGING);
 				
-				Collection<BlockToFix<?>> blocks = terrainRestoreAbility.getFixableBlocksInRange(serverLevel, user, eyePos, manhattanRange, 
-						blockPos -> blockPosSelectedForRestoration(blockPos, cameraEntity, 
-								lookVec, eyePosD, eyePos, manhattanRange, 
-								resolveEffect, onlyAimedAt));
-				
-				AABB area = cameraEntity.getBoundingBox().inflate(manhattanRange * 2);
-				Vec3 center = area.getCenter();
-				List<ItemStack> itemsSource = sourceItemStacks(area, center, user, level, 
-						SourceType.MOB_HELD.fromAllNearby(), 
-						SourceType.ITEM_ENTITY.fromAllNearby(), 
-						playerUser != null ? SourceType.PLAYER_INVENTORY.from(playerUser) : null, 
-								useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
-				
-				RestoreResult result = restoreBlocks(serverLevel, standEntity, blocks.stream(), 
-						blocksToRestore, eyePos, 
-						creative, resolveEffect && !onlyAimedAt, true, 
-						playerUser, itemsSource);
-				
-				synchedData.set(IS_RESTORING, result.isRestoring);
-				if (result.blockForStaminaCost > 0) {
-					userPower.consumeStamina(staminaPerBlock * result.blockForStaminaCost);
-					userPower.addExp(result.blockForStaminaCost * 0.04f);
+				Level level = level();
+				if (level.isClientSide() && startedFixing && performer instanceof StandEntity standEntity) {
+					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+							ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), standEntity), 
+							standEntity.getSoundSource(), 1, 1, standEntity, level));
 				}
 			}
 		}
 
-		protected int blocksPerTick(StandEntity standEntity) {
-			return MathUtil.fractionRandomInc(CrazyDHealAbility.crazyDRestorationSpeed(standEntity) * 3);
+		protected double blocksPerTick(StandEntity standEntity) {
+			return CrazyDHealAbility.crazyDRestorationSpeed(standEntity) * 3;
 		}
 
 
 		public static final EntityDataAccessor<Boolean> IS_RESTORING = SynchedEntityData.defineId(
 				TerrainRestoration.class, EntityDataSerializers.BOOLEAN);
+		public static final DataParameter<BarrageVisuals> BARRAGE_VISUALS = DataParameter.defineId(
+				TerrainRestoration.class, ModEntityDataSerializers.BARRAGE_VISUALS.get(), BarrageVisuals.NOT_BARRAGING);
 		@Override
 		public void defineSynchedData(Builder builder) {
 			builder.define(IS_RESTORING, false);
+			BARRAGE_VISUALS.define(builder);
 		}
 
-		protected boolean startedSound = false;
 		@Override
 		public <T> void onSyncedDataUpdated(T oldValue, T newValue, EntityDataAccessor<T> dataAccessor) {
 			if (dataAccessor == IS_RESTORING) {
 				Level level = level();
-				if (level.isClientSide() && (Boolean) newValue && !startedSound && performer instanceof StandEntity standEntity) {
+				if (level.isClientSide() && ClientGlobals.canHearStands && (Boolean) newValue && !startedFixing && performer instanceof StandEntity standEntity) {
 					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
 							ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), standEntity), 
 							standEntity.getSoundSource(), 1, 1, standEntity, level));
@@ -231,19 +262,34 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 							ModSoundEvents.CRAZY_DIAMOND_FIX_LOOP.get(), standEntity), 
 							standEntity.getSoundSource(), 1, 1, standEntity, level.random.nextLong(), 
 							() -> this.isOver() || this.phase != ActionPhase.PERFORM));
+				}
+				
+				startedFixing = true;
+			}
+			
+			else if (dataAccessor == BARRAGE_VISUALS.param) {
+				if (performer instanceof StandEntity stand) {
+					BarrageVisuals newVal = (BarrageVisuals) newValue;
 					
-					startedSound = true;
+					if (newVal.isBarraging()) {
+						_setStandOffset(stand, new Vec3(0, stand.Y_OFFSET, 1.5), 
+								StandOffsetFromUser.Rotations.HEAD_XY, false);
+					}
+					
+					Level level = level();
+					if (level.isClientSide()) {
+						newVal.onSyncToClient((BarrageVisuals) oldValue, stand, 
+								this, clBarrageVisualsTimer, 
+								() -> BARRAGE_VISUALS.get(synchedData));
+					}
 				}
 			}
 		}
 		
 		@Override
-		public void onActionCleared(@Nullable EntityActionInstance newAction) {
-			Level level = level();
-			if (level.isClientSide() && startedSound && performer instanceof StandEntity standEntity) {
-				ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
-						ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), standEntity), 
-						standEntity.getSoundSource(), 1, 1, standEntity, level));
+		public void extractAnim(LivingAnimState animVariables, LivingEntity performer, float partialTick) {
+			if (!clBarrageVisualsTimer.extractAnim(animVariables, partialTick, this)) {
+				super.extractAnim(animVariables, performer, partialTick);
 			}
 		}
 	}
@@ -251,10 +297,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public static class BlockToFix<B> {
 		public B block;
 		public BlockPos targetPos;
-		
-		public BlockToFix(B block) {
-			this.block = block;
-		}
+		public boolean inFixArea;
 		
 		public BlockToFix(B block, BlockPos targetPos) {
 			this.block = block;
@@ -263,14 +306,99 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	}
 
 	/** Includes both fully broken blocks and blocks that have destruction progress from Stand punches */
-	public Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, LivingEntity user, Vec3i center, int blockRange, Predicate<BlockPos> filter) {
-		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getBrokenBlocksInRange(level, user, center, blockRange, 
-				(BlockPos targetPos, PrevBlockInfo block) -> filter.test(targetPos));
-		Collection<BlockToFix<?>> list = new ArrayList<>(blocksDestroyed);
+	protected Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly,
+			Consumer<BlockPos> forgetOccupiedBlock) {
+		List<PrevBlockInfo> allBlocksInArea = getAllBlocksInArea(level, center, blockRange, resolve);
+		
+		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getDestroyedBlocksToFix(level, allBlocksInArea, 
+				center, blockRange, lookVec, eyePosD, resolve, aimedOnly,
+				forgetOccupiedBlock);
+		
+		Collection<BlockToFix<?>> allFixable = addPartiallyBrokenBlocks(blocksDestroyed, level, 
+				center, blockRange, lookVec, eyePosD, resolve, aimedOnly);
+		
+		return allFixable;
+	}
+	
+	public List<PrevBlockInfo> getAllBlocksInArea(Level level, Vec3i center, int blockRange, boolean randomizedPos) {
+		int chunkXMin = center.getX() - blockRange >> 4;
+		int chunkXMax = center.getX() + blockRange >> 4;
+		int chunkZMin = center.getZ() - blockRange >> 4;
+		int chunkZMax = center.getZ() + blockRange >> 4;
+		
+		List<PrevBlockInfo> allBlocks = new ArrayList<>();
+		for (int x = chunkXMin; x <= chunkXMax; x++) {
+			for (int z = chunkZMin; z <= chunkZMax; z++) {
+				LevelChunk chunk = level.getChunk(x, z);
+				if (chunk != null) {
+					BrokenBlocksChunkData data = BrokenBlocksChunkData.getExistingData(chunk);
+					if (data != null) {
+						for (Map.Entry<BlockPos, PrevBlockInfo> blockEntry : data.brokenBlocks.entrySet()) {
+							PrevBlockInfo block = blockEntry.getValue();
+							if (!(randomizedPos && block.misplaced.isPresent())) {
+								allBlocks.add(block);
+							}
+						}
+					}
+				}
+			}
+		}
+		
+		return allBlocks;
+	}
+	
+	public Collection<BlockToFix<PrevBlockInfo>> getDestroyedBlocksToFix(Level level, List<PrevBlockInfo> allBlocks, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly,
+			Consumer<BlockPos> forgetOccupiedBlock) {
+		boolean clientSide = level.isClientSide();
+		List<BlockToFix<PrevBlockInfo>> blocksToRestore = new ArrayList<>();
+		
+		for (PrevBlockInfo block : allBlocks) {
+			BlockPos targetPos = block.pos;
+			BlockToFix<PrevBlockInfo> blockToFix = null;
+			
+			if (!clientSide) {
+				if (!restorationExclude(block, targetPos, level) && blockPosSelectedForRestoration(targetPos,
+						lookVec, eyePosD, center, blockRange, resolve, aimedOnly)) {
+					if (!canBeADestroyedBlock(level, block.pos)) {
+						forgetOccupiedBlock.accept(block.pos);
+					}
+					else {
+						BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
+						if (canPlace.canPlace) {
+							blockToFix = new BlockToFix<>(block, targetPos);
+						}
+					}
+				}
+			}
+			else {
+				if (canBeADestroyedBlock(level, block.pos)) {
+					BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
+					if (canPlace.canPlace) {
+						blockToFix = new BlockToFix<>(block, targetPos);
+						blockToFix.inFixArea = blockPosSelectedForRestoration(targetPos,
+								lookVec, eyePosD, center, blockRange, resolve, aimedOnly);
+					}
+				}
+			}
+			
+			if (blockToFix != null) {
+				blocksToRestore.add(blockToFix);
+			}
+		}
+		return blocksToRestore;
+	}
+	
+	protected Collection<BlockToFix<?>> addPartiallyBrokenBlocks(Collection<BlockToFix<PrevBlockInfo>> blocks, ServerLevel level, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly) {
+		Collection<BlockToFix<?>> list = new ArrayList<>(blocks);
+		
 		ServerBlockDestroyTracker trackers = ComponentUtil.getExistingDataOrNull(level, ModDataAttachmentTypes.BLOCK_DESTROY);
 		if (trackers != null) {
 			trackers.blockDestroy.entrySet().stream()
-					.filter(entry -> filter.test(entry.getKey()))
+					.filter(entry -> blockPosSelectedForRestoration(entry.getKey(),
+							lookVec, eyePosD, center, blockRange, resolve, aimedOnly))
 					.map(entry -> new BlockToFix<>(entry.getValue(), entry.getKey()))
 					.forEach(list::add);;
 		}
@@ -300,33 +428,43 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		return list;
 	}
 
+	// position math
+
+	public static Entity restorationCenterEntity(LivingEntity user, StandPower power) {
+		StandEntity standEntity = power.getSummonedStandEntity();
+		if (standEntity != null && standEntity.isManuallyControlled()) {
+			return standEntity;
+		}
+		return user;
+	}
+
+	public boolean blockPosSelectedForRestoration(BlockPos blockPos, 
+			Vec3 entityLookVec, Vec3 entityEyePos, Vec3i restorationCenter, int rangeManhattan, 
+			boolean resolve, boolean aimedOnly) {
+		if (blockPos.distManhattan(restorationCenter) > rangeManhattan) {
+			return false;
+		}
+		if (aimedOnly) {
+			Vec3 pos2 = entityEyePos.add(entityLookVec.scale(rangeManhattan * 2));
+			return new AABB(blockPos).clip(entityEyePos, pos2).isPresent();
+		}
+		else {
+			return entityLookVec.dot(Vec3.atCenterOf(blockPos).subtract(entityEyePos).normalize()) >= (resolve ? 0 : 0.7071);
+		}
+	}
+
+	public static int restorationDistManhattan(boolean resolve) {
+		return 12;
+	}
+
+	
 	public static RestoreResult restoreBlocks(ServerLevel level, Entity trackedEntity, Stream<BlockToFix<?>> blocks, 
 			float limit, Vec3i eyePos, 
-			boolean isCreative, boolean randomizePos, boolean forgetFailed, 
+			boolean isCreative, boolean randomizePos, 
 			@Nullable Player playerWithXp, List<ItemStack> itemsSource) {
 		RestoreResult result = new RestoreResult();
 		if (limit == 0) return result;
 
-		blocks = blocks
-				.filter(blockEntry -> {
-					BlockPos targetPos = blockEntry.targetPos;
-					return switch (blockEntry.block) {
-						case PrevBlockInfo block -> {
-							if (restorationExclude(block, targetPos, level)) {
-								yield false;
-							}
-							if (blockCanBePlaced(level, targetPos, block.state)) {
-								yield true;
-							}
-							if (forgetFailed) {
-								result.blocksToForget.add(block.pos);
-							}
-							yield false;
-						}
-						default -> true;
-					};
-				});
-		
 		blocks = blocks.sorted(Comparator.comparingInt(
 				(BlockToFix<?> blockEntry) -> restorationPriority(blockEntry.block, blockEntry.targetPos, level)).thenComparingInt(
 				(BlockToFix<?> blockEntry) -> blockEntry.targetPos.distManhattan(eyePos)));
@@ -367,6 +505,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 									}
 									
 									if (entity != null && entity.isAlive()) {
+										int originalEntityId = entity.getId();
 										entity = CrazyDAnchorBlockAbility.entityToMove(entity);
 										Vec3 posD = Vec3.atCenterOf(targetBlockPos);
 						                boolean isCloseToAnchorPos = CrazyDAnchorBlockAbility.isCloseToAnchorPos(entity, posD);
@@ -377,7 +516,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 						                placeBlockNow &= isCloseToAnchorPos;
 										itemsSource.add(0, actualItem);
 										// TODO if it's a living entity, only add particles to the item itself
-										result.entitiesFixParticles.add(entity.getId());
+										result.entitiesFixParticles.add(originalEntityId);
 									}
 								}
 								
@@ -386,13 +525,19 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 						}
 						
 						if (placeBlockNow) {
-//							result.blocksTried.add(block.pos);
+							result.blocksTried.add(targetBlockPos);
 							if (tryPlaceBlock(level, targetBlockPos, block.state, isCreative, randomizePos, 
-									block.drops, block.getDroppedXp(), playerWithXp, itemsSource)) {
+									block, playerWithXp, itemsSource, result)) {
 								result.blockForStaminaCost += blockToRestore;
 								result.blocksFixParticles.add(targetBlockPos);
-								result.blocksToForget.add(block.pos);
 								result.isRestoring |= true;
+								if (!block.pos.equals(targetBlockPos)) {
+									block.misplaced = Optional.of(new CDMisplacedBlock(targetBlockPos, block.state.getBlock()));
+									result.blocksToResync.put(block.pos, block);
+								}
+								else {
+									result.blocksToForget.add(block.pos);
+								}
 							}
 						}
 						else if (didSmthElse) {
@@ -421,6 +566,17 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 					new CDBlocksRestoredPacket(result.blocksFixParticles, result.entitiesFixParticles));
 		}
 		forgetBrokenBlocks(level, result.blocksToForget);
+		
+		// for when the broken block data was modified in place, i.e. "misplaced block" data is added
+		for (var blockToResync : result.blocksToResync.entrySet()) {
+			BlockPos pos = blockToResync.getKey();
+			BrokenBlocksChunkData chunkData = __chunkDataCache.computeIfAbsent(
+					pos, blockPos -> BrokenBlocksChunkData.getExistingData(level, blockPos));
+			if (chunkData != null) {
+				chunkData.addBlockToSync(blockToResync.getValue());
+			}
+		}
+		__chunkDataCache.clear();
 
 		return result;
 	}
@@ -428,46 +584,11 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public static class RestoreResult {
 		public boolean isRestoring = false;
 		public float blockForStaminaCost = 0;
-//		public final Set<BlockPos> blocksTried = new HashSet<>();
+		public final Set<BlockPos> blocksTried = new HashSet<>();
 		public final Set<BlockPos> blocksFixParticles = new HashSet<>();
 		public final IntSet entitiesFixParticles = new IntArraySet();
 		public final Set<BlockPos> blocksToForget = new HashSet<>();
-	}
-
-	public Collection<BlockToFix<PrevBlockInfo>> getBrokenBlocksInRange(Level level, LivingEntity user, 
-			Vec3i center, int blockRange, BiPredicate<BlockPos, PrevBlockInfo> filter) {
-		int chunkXMin = center.getX() - blockRange >> 4;
-		int chunkXMax = center.getX() + blockRange >> 4;
-		int chunkZMin = center.getZ() - blockRange >> 4;
-		int chunkZMax = center.getZ() + blockRange >> 4;
-		
-		List<PrevBlockInfo> allBlocks = new ArrayList<>();
-		for (int x = chunkXMin; x <= chunkXMax; x++) {
-			for (int z = chunkZMin; z <= chunkZMax; z++) {
-				LevelChunk chunk = level.getChunk(x, z);
-				if (chunk != null) {
-					BrokenBlocksChunkData data = BrokenBlocksChunkData.getExistingData(chunk);
-					if (data != null) {
-						for (Map.Entry<BlockPos, PrevBlockInfo> blockEntry : data.brokenBlocks.entrySet()) {
-							PrevBlockInfo block = blockEntry.getValue();
-							allBlocks.add(block);
-						}
-					}
-				}
-			}
-		}
-		
-		List<BlockToFix<PrevBlockInfo>> blocksToRestore = new ArrayList<>();
-		for (PrevBlockInfo block : allBlocks) {
-			// remap the block position here
-			BlockPos targetPos = block.pos;
-			if (filter.test(targetPos, block)) {
-				BlockToFix<PrevBlockInfo> blockToRestore = new BlockToFix<>(block);
-				blockToRestore.targetPos = block.pos;
-				blocksToRestore.add(blockToRestore);
-			}
-		}
-		return blocksToRestore;
+		public final Map<BlockPos, PrevBlockInfo> blocksToResync = new HashMap<>();
 	}
 	
 
@@ -498,17 +619,30 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 
 
 	public static boolean tryPlaceBlock(Level level, BlockPos blockPos, BlockState blockState, boolean isCreative, boolean randomizePos, 
-			List<ItemStack> restorationCost, int xpCost, @Nullable Player consumeXpFrom, List<ItemStack> itemsSource) {
+			PrevBlockInfo prevBlockInfo, @Nullable Player consumeXpFrom, List<ItemStack> itemsSource, RestoreResult result) {
+		List<ItemStack> restorationCost = prevBlockInfo.drops;
+		int xpCost = prevBlockInfo.xp;
+		
 		if (!isCreative && xpCost > 0 && (consumeXpFrom == null || XpFormulas.getTotalExperience(consumeXpFrom) < xpCost)) {
 			return false;
 		}
+
+		CDMisplacedBlock misplaced = prevBlockInfo.misplaced.orElse(null);
+		if (misplaced != null) {
+			BlockState misplacedBlock = level.getBlockState(misplaced.misplacedPos());
+			
+			if (!CDMisplacedBlock.isBasicallySameBlock(misplacedBlock.getBlock(), misplaced.block())) {
+				return false;
+			}
+		}
+		
 		if (randomizePos) {
 			RandomSource RANDOM = OOPMoment.RANDOM;
 			BlockPos randomPos = blockPos = blockPos.offset(
 					RANDOM.nextBoolean() ? RANDOM.nextInt(3) - 1 : 0, 
 					RANDOM.nextInt(2) + 1,
 					RANDOM.nextBoolean() ? RANDOM.nextInt(3) - 1 : 0);
-			if (blockCanBePlaced(level, blockPos, blockState)) {
+			if (blockCanBePlaced(level, blockPos, blockState).canPlace) {
 				boolean differentBlockAtRandomPos = false;
 				BrokenBlocksChunkData data = BrokenBlocksChunkData.getChunkData(level, randomPos);
 				if (data != null && data.wasBlockBroken(randomPos)) {
@@ -519,11 +653,25 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				}
 			}
 		}
-		if (blockCanBePlaced(level, blockPos, blockState) && blockState.canSurvive(level, blockPos)
+		
+		if (blockCanBePlaced(level, blockPos, blockState).canPlace
 				&& (consumeNeededItems(restorationCost, itemsSource, null) || isCreative)) {
+			prevBlockInfo.drops.clear();
+			
 			if (!isCreative && consumeXpFrom != null && xpCost > 0) {
 				consumeXpFrom.giveExperiencePoints(-xpCost);
+				prevBlockInfo.xp = 0;
 			}
+			
+			if (misplaced != null) {
+				BlockPos misplacedPos = misplaced.misplacedPos();
+				if (result != null) {
+					result.blocksFixParticles.add(misplacedPos);
+				}
+				level.setBlock(misplacedPos, Blocks.AIR.defaultBlockState(), 3);
+				prevBlockInfo.misplaced = Optional.empty();
+			}
+			
 			blockState = Block.updateFromNeighbourShapes(blockState, level, blockPos);
 			level.setBlockAndUpdate(blockPos, blockState);
 			return true;
@@ -533,9 +681,35 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		}
 	}
 
-	public static boolean blockCanBePlaced(Level level, BlockPos targetPos, BlockState placedBlockState) {
-		BlockState curBlockState = level.getBlockState(targetPos);
-		return FallingBlock.isFree(curBlockState);
+	public static BlockPlaceCheck blockCanBePlaced(Level level, BlockPos targetPos, BlockState placedBlockState) {
+		if (!isBlockFree(level, targetPos)) {
+			return BlockPlaceCheck.OCCUPIED;
+		}
+		if (!placedBlockState.canSurvive(level, targetPos)) {
+			return BlockPlaceCheck.CANT_SURVIVE;
+		}
+		return BlockPlaceCheck.FREE;
+	}
+	
+	public static boolean isBlockFree(Level level, BlockPos blockPos) {
+		return FallingBlock.isFree(level.getBlockState(blockPos));
+	}
+	
+	public enum BlockPlaceCheck {
+		FREE(true),
+		OCCUPIED(false),
+		CANT_SURVIVE(false);
+		
+		public final boolean canPlace;
+
+		private BlockPlaceCheck(boolean canPlace) {
+			this.canPlace = canPlace;
+		}
+	}
+	
+	public static boolean canBeADestroyedBlock(Level level, BlockPos pos) {
+		BlockState curBlockState = level.getBlockState(pos);
+		return curBlockState.isAir() || curBlockState.is(BlockTags.FIRE) || curBlockState.liquid();
 	}
 
 	// methods to be called from outside
@@ -553,16 +727,16 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		return null;
 	}
 
+	static HashMap<BlockPos, BrokenBlocksChunkData> __chunkDataCache = new HashMap<>();
 	public static void forgetBrokenBlocks(Level level, Collection<BlockPos> posCollection) {
-		posCollection.stream()
-		.map(pos -> BrokenBlocksChunkData.getExistingData(level, pos))
-		.distinct()
-		.filter(Objects::nonNull)
-		.forEach(data -> {
-			if (data != null) {
-				posCollection.forEach(pos -> data.removeBrokenBlock(pos));
+		for (BlockPos pos : posCollection) {
+			BrokenBlocksChunkData chunkData = __chunkDataCache.computeIfAbsent(
+					pos, blockPos -> BrokenBlocksChunkData.getExistingData(level, blockPos));
+			if (chunkData != null) {
+				chunkData.removeBrokenBlock(pos);
 			}
-		});
+		}
+		__chunkDataCache.clear();
 	}
 
 	// item cost stuff
@@ -750,40 +924,6 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public static boolean stacksMatch(ItemStack neededItem, ItemStack itemInQuestion) {
 		return (!itemInQuestion.isEmpty() && itemInQuestion.getItem() == neededItem.getItem()
 				&& ItemStack.isSameItemSameComponents(itemInQuestion, neededItem));
-	}
-
-	// position math
-
-	public static Entity restorationCenterEntity(LivingEntity user, StandPower power) {
-		StandEntity standEntity = power.getSummonedStandEntity();
-		if (standEntity != null && standEntity.isManuallyControlled()) {
-			return standEntity;
-		}
-		return user;
-	}
-
-	public static Vec3i eyePos(Entity entity) {
-		Vec3 pos = entity.getEyePosition(1.0F);
-		return new Vec3i((int) Math.round(pos.x), (int) Math.round(pos.y), (int) Math.round(pos.z));
-	}
-
-	public static boolean blockPosSelectedForRestoration(BlockPos blockPos, Entity cameraEntity, 
-			Vec3 entityLookVec, Vec3 entityEyePos, Vec3i restorationCenter, int rangeManhattan, 
-			boolean resolve, boolean aimedOnly) {
-		if (blockPos.distManhattan(restorationCenter) > rangeManhattan) {
-			return false;
-		}
-		if (aimedOnly) {
-			Vec3 pos2 = entityEyePos.add(entityLookVec.scale(rangeManhattan * 2));
-			return new AABB(blockPos).clip(entityEyePos, pos2).isPresent();
-		}
-		else {
-			return entityLookVec.dot(Vec3.atCenterOf(blockPos).subtract(entityEyePos).normalize()) >= (resolve ? 0 : 0.7071);
-		}
-	}
-
-	public static int restorationDistManhattan(boolean resolve) {
-		return 12;
 	}
 
 

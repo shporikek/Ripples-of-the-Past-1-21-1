@@ -46,6 +46,10 @@ public class StatusEffectModified extends MobEffect {
 		return (T) this;
 	}
 	
+	public StatusEffectModified(MobEffectCategory category) {
+		super(category, 0xFFFFFF);
+	}
+	
 
 	public void onAdded(LivingEntity entity, MobEffectInstance instance, @Nullable Entity source) {}
 	

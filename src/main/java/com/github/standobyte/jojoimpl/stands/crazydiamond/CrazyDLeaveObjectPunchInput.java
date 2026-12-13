@@ -8,15 +8,18 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
+import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
-import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchChargedAbility.StandEntityChargedHeavy;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class CrazyDLeaveObjectPunchInput extends Ability {
@@ -27,12 +30,18 @@ public class CrazyDLeaveObjectPunchInput extends Ability {
 	}
 	
 	@Override
+	public ConditionCheck checkSpecificConditions(Power<?> context) {
+		return ConditionCheck.GREEN_HIGHLIGHT;
+	}
+	
+	@Override
 	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
 		StandPower standPower = PowerClass.STAND.cast(context);		if (standPower == null) return null;
 		StandEntity stand = standPower.getSummonedStandEntity();	if (stand == null) return null;
 		EntityActionInstance curAction = stand.getCurStandAction();	if (curAction == null) return null;
 
 		if (curAction instanceof StandEntityChargedHeavy punch 
+				&& punch.getPhase() != ActionPhase.BUTTON_CHARGE
 				&& punch.getPunchModifiers().isEmpty()) {
 			abilities.replaceOtherAbilityWith(standPower, "heavy_punch", this);
 		}
@@ -49,8 +58,17 @@ public class CrazyDLeaveObjectPunchInput extends Ability {
 
 			if (curAction instanceof StandEntityChargedHeavy punch
 					&& punch.getPunchModifiers().isEmpty()) {
-				StandEffectInstance punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_LEAVE_OBJECT.get().create(level);
+				CrazyDLeaveObjectPunchEffect punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_LEAVE_OBJECT.get().create(level);
 				standPower.userStandEffects.addEffect(punchEffect);
+				
+				ItemStack mainHandItem = stand.getMainHandItem();
+				if (mainHandItem.isEmpty()) {
+					ItemStack offHandItem = stand.getOffhandItem();
+					if (!offHandItem.isEmpty()) {
+						stand.setItemInHand(InteractionHand.MAIN_HAND, offHandItem);
+						stand.setItemInHand(InteractionHand.OFF_HAND, mainHandItem);
+					}
+				}
 			}
 		}
 	}

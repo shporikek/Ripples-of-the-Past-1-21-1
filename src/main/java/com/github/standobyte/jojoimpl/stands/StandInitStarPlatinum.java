@@ -109,7 +109,7 @@ public class StandInitStarPlatinum {
 				.addSkill(StandUnlockableSkill.startingAbility("punch"))
 				.addSkill(StandUnlockableSkill.startingAbility("barrage"))
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_punch"))
-				.addSkill(StandUnlockableSkill.startingAbility("uppercut")
+				.addSkill(StandUnlockableSkill.startingAbility("finisher_uppercut")
 						.setIncomplete())
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_charged"))
 
@@ -126,7 +126,8 @@ public class StandInitStarPlatinum {
 						.setIncomplete())
 
 				.addManualControlSkill()
-				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill())
+				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill()
+						.setIncomplete())
 				
 				.addSkill(StandUnlockableSkill.unlockableAbility("leap", 250)
 						.setNotYetImplemented())

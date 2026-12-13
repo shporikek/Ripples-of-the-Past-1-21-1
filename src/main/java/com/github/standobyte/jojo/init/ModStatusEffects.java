@@ -13,6 +13,7 @@ import com.github.standobyte.jojo.mechanics.standmeteorite.StandVirusEffect;
 import com.github.standobyte.jojo.mechanics.sunburn.HamonSpreadStatusEffect;
 import com.github.standobyte.jojo.mechanics.sunburn.SunBurnStatusEffect;
 import com.github.standobyte.jojo.util.functions.AttributeUtil.BooleanAttributeUtil;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDMishealingPunchInput;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -61,6 +62,17 @@ public class ModStatusEffects {
 					.setUncurable().setDisableCreeperLinger()
 					.addAttributeModifier(ModEntityAttributes.CAN_SEE_STANDS, JojoMod.resLoc("effect.spirit_vision"), 
 							BooleanAttributeUtil.TRUE_MODIFIER_VAL, BooleanAttributeUtil.TRUE_MODIFIER_OP));
+
+	public static final DeferredHolder<MobEffect, MobEffect> MISHEALED_FACE = STATUS_EFFECTS.register("mishealed_face",
+			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().setDisableCreeperLinger());
+
+	public static final DeferredHolder<MobEffect, MobEffect> MISHEALED_ARMS = STATUS_EFFECTS.register("mishealed_arms",
+			id -> CrazyDMishealingPunchInput.addMishealedArmsModifier(
+					new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().setDisableCreeperLinger()));
+
+	public static final DeferredHolder<MobEffect, MobEffect> MISHEALED_LEGS = STATUS_EFFECTS.register("mishealed_legs",
+			id -> CrazyDMishealingPunchInput.addMishealedLegsModifier(
+					new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().setDisableCreeperLinger()));
 	
 
 	@SubscribeEvent
@@ -69,6 +81,9 @@ public class ModStatusEffects {
 			TRACKED_EFFECTS.add(RESOLVE);
 			TRACKED_EFFECTS.add(BLEEDING);
 			TRACKED_EFFECTS.add(STAND_VIRUS);
+			TRACKED_EFFECTS.add(MISHEALED_FACE);
+			TRACKED_EFFECTS.add(MISHEALED_ARMS);
+			TRACKED_EFFECTS.add(MISHEALED_LEGS);
 		});
 	}
 	

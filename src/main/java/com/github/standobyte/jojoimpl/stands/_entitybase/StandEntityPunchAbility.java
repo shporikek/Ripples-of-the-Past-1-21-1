@@ -146,15 +146,13 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 								ModSoundEvents.STAND_PUNCH_LIGHT, true, standPower, 
 								stand.getSoundSource(), 1, 1);
 					}
-					
-					stand.addFinisherMeter(0.2f);
-					switch (target.getType()) {
-						case ENTITY -> hitEntity(target, level, stand);
-						case BLOCK -> hitBlock(target, level, stand);
-						case EMPTY -> {}
-					}
 
-					punchedTarget = target;
+	                DamageSource dmgSource = makePunchDamageSource();
+					standPunch(target, dmgSource, 
+							() -> hitEntity(target, dmgSource, level, stand), 
+							() -> hitBlock(target, level, stand));
+
+					stand.addFinisherMeter(0.2f);
 					standPower.consumeStamina(10);
 				}
 				/*
@@ -174,18 +172,20 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 			}
 		}
 		
-		protected void hitEntity(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitEntity(ActionTarget target, DamageSource dmgSource, Level level, StandEntity stand) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
-                DamageSource dmgSource = makePunchDamageSource();
 				float dmgAmount = StandStatFormulas.getLightAttackDamage(stand.getAttackDamage());
 				if (standEntityAttack(stand, targetLiving, dmgSource, dmgAmount)) {
 					stand.addFinisherMeter(0.2f);
+					return true;
 				}
 			}
+			
+			return false;
 		}
 		
-		protected void hitBlock(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitBlock(ActionTarget target, Level level, StandEntity stand) {
 			BlockPos blockPos = target.getBlockPos();
 			BlockState blockState = level.getBlockState(blockPos);
 			if (JojoModUtil.canEntityDestroy(level, blockPos, blockState, stand)) {
@@ -232,8 +232,10 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 						}
 					}
 				}
+				return true;
 			}
 			
+			return false;
 		}
 		protected static record BlockPosState(BlockPos blockPos, BlockState blockState, int manhattanDist) {}
 		

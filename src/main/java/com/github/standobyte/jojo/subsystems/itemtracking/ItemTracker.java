@@ -1,6 +1,7 @@
 package com.github.standobyte.jojo.subsystems.itemtracking;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -11,9 +12,11 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.init.ModItemDataComponents;
+import com.github.standobyte.jojo.mixin.entity_like_player.npc.InventoryAccessor;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -25,8 +28,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -362,6 +369,26 @@ public class ItemTracker {
 		tracker.context = nbt.getString("context");
 		
 		return tracker;
+	}
+	
+	
+	public static void onTrackedItemEquipped(LivingEntity entity, ItemStack item, 
+			ItemTracker tracker, EquipmentSlot slot) {
+		Predicate<UUID> itemStillThereCheck;
+		if (entity.getType() == EntityType.PIGLIN && item.isPiglinCurrency()) {
+			itemStillThereCheck = null; // keep the tracker after the piglin puts away the gold ingot as the result of bartering (it goes into the void or smth)
+		}
+		else if (entity instanceof Player player) {
+			Inventory inventory = player.getInventory();
+			List<NonNullList<ItemStack>> compartments = ((InventoryAccessor) inventory).getCompartments();
+			itemStillThereCheck = trackerId -> 
+					compartments.stream().flatMap(Collection::stream).anyMatch(ItemTracking.trackerIdCheck(trackerId));
+		}
+		else {
+			itemStillThereCheck = trackerId -> 
+					ItemTracking.trackerIdCheck(trackerId).test(entity.getItemBySlot(slot));
+		}
+		tracker.setAtEntity(item, entity.getId(), entity.level(), KnownItemState.ENTITY_HAS_ITEM, itemStillThereCheck);
 	}
 
 

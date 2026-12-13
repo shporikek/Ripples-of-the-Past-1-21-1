@@ -1,6 +1,7 @@
 package com.github.standobyte.jojo.client;
 
 import com.github.standobyte.jojo.client.input.ClientsideAim;
+import com.github.standobyte.jojo.client.particle.inventory.ScreenParticlesHandler;
 import com.github.standobyte.jojo.client.ui.hud_misc.BottomLeftNotifications;
 import com.github.standobyte.jojo.client.ui.utils.FadeOut;
 import com.github.standobyte.jojo.core.JojoMod;
@@ -31,6 +32,7 @@ public class ClientTickHandler {
 		ClientGlobals.tick(mc);
 		ClientEntityController.clientTickPre();
 		VoiceLineClientSoundTracker.tick();
+		ScreenParticlesHandler.INSTANCE.tick(mc);
 		++tickCount;
 	}
 

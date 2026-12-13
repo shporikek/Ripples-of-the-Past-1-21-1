@@ -224,12 +224,13 @@ public class CrazyDBlockBulletAbility extends StandEntityAbility {
 				if (blockAndItem == null) return;
 				
 				CrazyDBlockBulletEntity bullet = new CrazyDBlockBulletEntity(performer, level);
-				bullet.setShootingPosOf(user);
+				bullet.setShootingPosOf(holdingItem);
 				bullet.setBlock(blockAndItem.block());
 				bullet.setStandSkinIdFrom(standPower);
 				
 				if (standPower != null && !isHomingDisabled) {
 					UserStandEffects.getEffectLookedAt(standPower, ModStandAbilities.EFFECT_CD_BLOOD_DROPS.get(), PLAYER_TRACKING_RANGE, user).ifPresent(effect -> {
+						effect.consumeUsage();
 						bullet.setTarget(effect.getTarget());
 					});
 					

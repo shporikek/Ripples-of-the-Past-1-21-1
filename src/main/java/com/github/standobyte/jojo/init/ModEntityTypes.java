@@ -9,8 +9,10 @@ import com.github.standobyte.jojo.mechanics.clothes.mannequin.MannequinEntity;
 import com.github.standobyte.jojo.mechanics.standarrow.StandArrowEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.sidecontent.item.tommygun.BulletEntity;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAngeloRockEntity;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBlockBulletEntity;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBloodCutterEntity;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBrokenFixableEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -118,6 +120,21 @@ public final class ModEntityTypes {
 			EntityType.Builder.<CrazyDBloodCutterEntity>of(CrazyDBloodCutterEntity::new, MobCategory.MISC)
 			.sized(0.5F, 0.5F)
 //			.noSummon()
+			.setUpdateInterval(10)
+			.build(createIDFor(key)));
+
+	public static final DeferredHolder<EntityType<?>, EntityType<CrazyDAngeloRockEntity>> CD_ANGELO_ROCK = ENTITY_TYPES.register("cd_angelo_rock", key ->
+			EntityType.Builder.<CrazyDAngeloRockEntity>of(CrazyDAngeloRockEntity::new, MobCategory.MISC)
+			.sized(1F, 1.75F)
+			.clientTrackingRange(10)
+			.updateInterval(Integer.MAX_VALUE)
+			.build(createIDFor(key)));
+	
+	public static final DeferredHolder<EntityType<?>, EntityType<CrazyDBrokenFixableEntity>> CD_BROKEN_FIXABLE_ENTITY = ENTITY_TYPES.register("cd_broken_entity", key -> 
+			EntityType.Builder.<CrazyDBrokenFixableEntity>of(CrazyDBrokenFixableEntity::new, MobCategory.MISC)
+			.sized(0.25F, 0.25F)
+			.noSummon()
+			.clientTrackingRange(4)
 			.setUpdateInterval(10)
 			.build(createIDFor(key)));
 

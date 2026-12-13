@@ -72,6 +72,9 @@ public class ModEntityAttributes {
 	// TODO stamina regen attribute
 
 
+	public static final Holder<Attribute> CAN_SPRINT = ATTRIBUTES.register("can_sprint", 
+			() -> new BooleanAttribute("attribute.name.jojo_ripples.can_sprint", true).setSyncable(true));
+
 	public static final Holder<Attribute> CAN_SEE_STANDS = ATTRIBUTES.register("can_see_stands", 
 			() -> new BooleanAttribute("attribute.name.jojo_ripples.can_see_stands", false)
 			.setSyncable(true));
@@ -93,7 +96,8 @@ public class ModEntityAttributes {
 			if (!event.has(entityType, STAND_MAX_RANGE)) event.add(entityType, STAND_MAX_RANGE);
 			if (!event.has(entityType, STAND_DURABILITY)) event.add(entityType, STAND_DURABILITY);
 			if (!event.has(entityType, STAND_PRECISION)) event.add(entityType, STAND_PRECISION);
-			
+
+			if (!event.has(entityType, CAN_SPRINT)) event.add(entityType, CAN_SPRINT);
 			if (!event.has(entityType, CAN_SEE_STANDS)) event.add(entityType, CAN_SEE_STANDS);
 			if (!event.has(entityType, CAN_ATTACK_STANDS)) event.add(entityType, CAN_ATTACK_STANDS);
 			if (!event.has(entityType, SUN_BURN_DAMAGE)) event.add(entityType, SUN_BURN_DAMAGE);
