@@ -113,10 +113,9 @@ public class ClAbilityInputPacket implements CustomPacketPayload {
 						Power<?> power = baseAbility.getUserPower(player);
 						if (power != null) {
 							AvailableAbilities abilities = power.getAvailableMovesHandler();
-							abilities.updateAvailable(power);
 							payload.aimTargetOnClick.resolveEntityId(player.level());
-							AbilityConditionCheck abilityContainer = abilities.checkAbilityConditions(
-									baseAbility.name(), payload.aimTargetOnClick, power);
+							AbilityConditionCheck abilityContainer = abilities.serverSideAbilityCheck(
+									power, baseAbility.name(), payload.aimTargetOnClick);
 							if (AbilityInput.withConditionCheck(abilityContainer, player)) {
 								AbilityInput.keyPress(payload.key, abilityContainer.ability,
 										player, abilityContainer.aimTarget, payload.extraData, 

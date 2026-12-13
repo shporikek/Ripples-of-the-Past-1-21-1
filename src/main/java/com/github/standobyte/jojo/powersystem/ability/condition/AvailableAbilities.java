@@ -10,7 +10,6 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
-import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.powersystem.Moveset;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
@@ -24,13 +23,48 @@ import net.minecraft.world.entity.LivingEntity;
 public class AvailableAbilities {
 	public final Map<String, AbilityConditionCheck> _inMoveset = new HashMap<>();
 	public StandFinisherCheck standFinisherCheckLast = new StandFinisherCheck();
+	private final Collection<AbilityConditionCheck> __visibleIter = new ArrayList<>();
 	
 	public AvailableAbilities() {}
 	
-	@ApiStatus.Internal
-	public void updateAvailable(Power<?> power) {
+	public void clientSideUpdateAll(Power<?> power) {
 		updateAvailable(power, power.getMoveset());
+		
+		for (AbilityConditionCheck abilityContainer : _inMoveset.values()) {
+			Ability ability = abilityContainer.ability;
+			ActionTarget target = ability.cl_aim(power, power.getUser());
+			abilityContainer.setAimTarget(target);
+		}
+		
+		doAbilityVariationReplacement(power);
+		
+		AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(power.getUser()));
+		
+		Collection<AbilityConditionCheck> visibleIter = this.__visibleIter; // to avoid ConcurrentModificationException
+		visibleIter.clear();
+		visibleIter.addAll(_inMoveset.values());
+		
+		for (AbilityConditionCheck abilityContainer : visibleIter) {
+			Ability ability = abilityContainer.ability;
+			ability.onConditionCheck(ctxInstance, this, abilityContainer, true);
+		}
 	}
+	
+	public AbilityConditionCheck serverSideAbilityCheck(Power<?> power, String baseAbilityName, ActionTarget aimTarget) {
+		updateAvailable(power, power.getMoveset());
+		doAbilityVariationReplacement(power);
+		
+		AbilityConditionCheck abilityContainer = _inMoveset.get(baseAbilityName);
+		if (abilityContainer != null) {
+			Ability ability = abilityContainer.ability;
+			abilityContainer.setAimTarget(aimTarget);
+			LivingEntity user = power.getUser();
+			AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
+			ability.onConditionCheck(ctxInstance, this, abilityContainer, false);
+		}
+		return abilityContainer;
+	}
+	
 	
 	@ApiStatus.Internal
 	public void updateAvailable(Power<?> power, Moveset baseMoveset) {
@@ -51,9 +85,9 @@ public class AvailableAbilities {
 		// Finisher stuff to replace base attacks with finishers
 		
 		standFinisherCheckLast.update(power, baseMoveset, this);
-		
-		// Ability replacing with dynamic polymorphism
-		
+	}
+	
+	public void doAbilityVariationReplacement(Power<?> power) {
 		for (var abilityEntry : _inMoveset.entrySet()) {
 			AbilityConditionCheck abilityContainer = abilityEntry.getValue();
 			Ability contextVariation = abilityContainer.ability.replaceWithSubAbility(power, abilityContainer, this);
@@ -62,37 +96,6 @@ public class AvailableAbilities {
 			}
 		}
 	}
-
-	private final Collection<AbilityConditionCheck> __visibleIter = new ArrayList<>();
-	@ApiStatus.Internal
-	public void checkAllAbilitiesConditions(Power<?> power) {
-		LivingEntity user = power.getUser();
-		AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
-		boolean userIsTheClient = user != null && user.level().isClientSide() && user == ClientProxy.getClientPlayer();
-		
-		Collection<AbilityConditionCheck> visibleIter = this.__visibleIter; // to avoid ConcurrentModificationException
-		visibleIter.clear();
-		visibleIter.addAll(_inMoveset.values());
-		
-		for (AbilityConditionCheck abilityContainer : visibleIter) {
-			Ability ability = abilityContainer.ability;
-			ability.onConditionCheck(ctxInstance, this, abilityContainer, userIsTheClient);
-		}
-	}
-	
-	@ApiStatus.Internal
-	public AbilityConditionCheck checkAbilityConditions(String baseAbilityName, ActionTarget aimTarget, Power<?> power) {
-		AbilityConditionCheck abilityContainer = _inMoveset.get(baseAbilityName);
-		if (abilityContainer != null) {
-			Ability ability = abilityContainer.ability;
-			abilityContainer.setAimTarget(aimTarget);
-			LivingEntity user = power.getUser();
-			AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
-			ability.onConditionCheck(ctxInstance, this, abilityContainer, false);
-		}
-		return abilityContainer;
-	}
-	
 	
 	public void replaceOtherAbilityWith(Power<?> context, String baseAbilityName, Ability subAbility) {
 		if (subAbility.isAbilityAvailable(context)) {

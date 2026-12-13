@@ -78,9 +78,8 @@ public class ActionInputBuffer {
 			Power<?> power = baseAbilityId.powerClass().get(user);
 			if (power != null && power.hasPower() && baseAbilityId.powerTypeId().equals(power.getPowerType().getId())) {
 				AvailableAbilities abilities = power.getAvailableMovesHandler();
-				abilities.updateAvailable(power);
-				AbilityConditionCheck abilityContainer = abilities.checkAbilityConditions(
-						baseAbilityId.nameInMoveset(), buffered.aimTarget, power);
+				AbilityConditionCheck abilityContainer = abilities.serverSideAbilityCheck(
+						power, baseAbilityId.nameInMoveset(), buffered.aimTarget);
 				if (abilityContainer != null && abilityContainer.conditionCheck.positive()) {
 					Ability ability = abilityContainer.ability;
 					BufferingState bufferingState = BufferingState.buffered();

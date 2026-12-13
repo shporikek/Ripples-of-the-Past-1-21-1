@@ -82,13 +82,6 @@ public class ClientPowerCache {
 		return (P) powersCache[powerClass.ordinal()];
 	}
 	
-	private static AvailableAbilities getAbilitiesCheckAllConditions(Power<?> power) {
-		AvailableAbilities abilities = power.getAvailableMovesHandler();
-		abilities.updateAvailable(power);
-		abilities.checkAllAbilitiesConditions(power);
-		return abilities;
-	}
-	
 	/**
 	 * @param powerClass
 	 * @param power Just in case, you don't have to provide it
@@ -100,6 +93,12 @@ public class ClientPowerCache {
 			availableAbilitiesCache[i] = getAbilitiesCheckAllConditions(power);
 		}
 		return availableAbilitiesCache[i];
+	}
+	
+	public static AvailableAbilities getAbilitiesCheckAllConditions(Power<?> power) {
+		AvailableAbilities abilities = power.getAvailableMovesHandler();
+		abilities.clientSideUpdateAll(power);
+		return abilities;
 	}
 	
 	public static AvailableAbilities getAvailableAbilities(PowerClass<?> powerClass) { return getAvailableAbilities(powerClass, null); }

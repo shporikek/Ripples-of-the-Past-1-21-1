@@ -165,11 +165,6 @@ public class Ability {
 			AbilityConditionCheck thisAbility, boolean userIsTheClient) {
 		Power<?> power = context.power;
 		
-		if (userIsTheClient) {
-			ActionTarget aimTarget = cl_aim(power, power.getUser());
-			thisAbility.setAimTarget(aimTarget);
-		}
-		
 		ConditionCheck check = checkConditions(context);
 		if (check.positive()) {
 			check = checkAimTarget(power, thisAbility.aimTarget);
