@@ -114,9 +114,9 @@ public class TrAbilityUsePacket implements CustomPacketPayload {
 				switch (payload.inputType) {
 					case PRESS_CLICK, PRESS_HOLD -> {
 						Ability ability = payload.abilityDecoded.getAbility(user, null);
-						payload.aimTargetOnClick.resolveEntityId(entity.level());
+						ActionTarget aimTarget = payload.aimTargetOnClick.resolveEntityId(entity.level());
 						AbilityInput.keyPress(payload.key, ability, 
-								user, payload.aimTargetOnClick, payload.extraData, 
+								user, aimTarget, payload.extraData, 
 								payload.inputType.inputMethod, payload.timeTookToResolve, 
 								BufferingState.clickOnly(), null);
 					}
