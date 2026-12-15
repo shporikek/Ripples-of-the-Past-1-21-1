@@ -98,6 +98,7 @@ public class AbilityInput {
 			if (inputHandler != null) {
 				HeldInputEntry heldInput = new HeldInputEntry(keyId, action);
 				inputHandler.heldKeys.put(keyId, heldInput);
+				heldInput.syncToPlayerPowerUser(user);
 				return heldInput;
 			}
 		}

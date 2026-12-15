@@ -76,6 +76,7 @@ public record ClStandClickPacket(HitResultSync target, short internalKeyId, Inte
 							short internalKeyId = packet.internalKeyId;
 							HeldInputEntry heldInput = new HeldInputEntry(internalKeyId, action);
 							inputHandler.heldKeys.put(internalKeyId, heldInput);
+							heldInput.syncToPlayerPowerUser(player);
 						}
 					}
 					

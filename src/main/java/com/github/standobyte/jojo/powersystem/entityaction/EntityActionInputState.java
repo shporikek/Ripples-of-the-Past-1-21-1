@@ -5,11 +5,14 @@ import javax.annotation.Nullable;
 import org.jetbrains.annotations.ApiStatus;
 
 import com.github.standobyte.jojo.entityattachment.TickingEntityData;
+import com.github.standobyte.jojo.network.s2c.SetActionAsHeldInputPacket;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @ApiStatus.Internal
 public class EntityActionInputState implements TickingEntityData {
@@ -37,6 +40,13 @@ public class EntityActionInputState implements TickingEntityData {
 		public HeldInputEntry(short keyId, HeldInput action) {
 			this.keyId = keyId;
 			this.action = action;
+		}
+		
+		public void syncToPlayerPowerUser(LivingEntity powerUser) {
+			if (powerUser instanceof ServerPlayer player && action instanceof EntityActionInstance playerAction) {
+				PacketDistributor.sendToPlayer(player, new SetActionAsHeldInputPacket(keyId, player.getId(), 
+						playerAction.getPerformer().getId(), playerAction.id));
+			}
 		}
 	}
 

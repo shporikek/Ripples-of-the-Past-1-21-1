@@ -92,6 +92,7 @@ public class ActionInputBuffer {
 							if (heldKeyAction.action == buffered) {
 								// Update the held key callback, to be able to stop the new action when the key is released by the player
 								heldKeyAction.action = newAction;
+								heldKeyAction.syncToPlayerPowerUser(user);
 								break;
 							}
 						}
