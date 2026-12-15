@@ -52,7 +52,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 // TODO (entity action) test the phase lengths stuff (with partial lengths and lengths < 1)
 public class EntityActionInstance implements HeldInput {
-	/** Is used in network code, to make sure server and client are on the same page when sending changes to the action's phases from server */
+	/** Is used in network code, to make sure server and client are on the same page
+	 *  when sending changes to the action's phases from server.
+	 *  Can be synched using VarInt. */
 	@ApiStatus.Internal public int id;
 	@Nonnull public final EntityActionType ability;
 	@ApiStatus.Internal public Object2FloatMap<ActionPhase> phasesLength = new Object2FloatArrayMap<>();
