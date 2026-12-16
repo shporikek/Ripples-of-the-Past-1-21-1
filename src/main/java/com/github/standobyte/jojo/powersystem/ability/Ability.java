@@ -165,10 +165,12 @@ public class Ability {
 			AbilityConditionCheck thisAbility, boolean userIsTheClient) {
 		Power<?> power = context.power;
 		
+		//ConditionCheck check = checkConditions(context, thisAbility.aimTarget);
 		ConditionCheck check = checkConditions(context);
 		if (check.positive()) {
-			check = checkAimTarget(power, thisAbility.aimTarget);
+			check = checkConditions(context, thisAbility.aimTarget);
 		}
+		
 		thisAbility.setConditionCheck(check);
 		
 		if (userIsTheClient) {
@@ -176,8 +178,16 @@ public class Ability {
 		}
 	}
 	
+	@Deprecated
 	public ConditionCheck checkConditions(AbilityUsageContext context) {
+		return ConditionCheck.POSITIVE;
+	}
+	
+	public ConditionCheck checkConditions(AbilityUsageContext context, ActionTarget aimTarget) {
 		ConditionCheck check = checkMainModLogicConditions(context);
+		if (check.positive()) {
+			check = checkAimTarget(context.power, aimTarget);
+		}
 		if (check.positive()) {
 			check = checkSpecificConditions(context.power);
 		}

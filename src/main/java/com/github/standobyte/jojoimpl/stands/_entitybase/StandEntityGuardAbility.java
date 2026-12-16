@@ -102,8 +102,8 @@ public class StandEntityGuardAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public ConditionCheck checkConditions(AbilityUsageContext context) {
-		ConditionCheck check = super.checkConditions(context);
+	public ConditionCheck checkConditions(AbilityUsageContext context, ActionTarget aimTarget) {
+		ConditionCheck check = super.checkConditions(context, aimTarget);
 		if (check.positive() && isGuardActive(PowerClass.STAND.cast(context.power))) {
 			check = ConditionCheck.GREEN_HIGHLIGHT;
 		}
