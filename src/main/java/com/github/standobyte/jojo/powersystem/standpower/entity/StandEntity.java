@@ -404,6 +404,8 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 	}
 	
 	public boolean lookAtCurTarget(PrevRotations rotO) {
+		if (LivingComponentGrab.getEntityGrabbedBy(this) != null) return false;
+		
 		ActionTarget lookTarget;
 		EntityActionInstance curAction = standAction.getAction();
 		boolean fullyRotateBody = curAction != null && LivingComponentGrab.getEntityGrabbedBy(this) == null;
