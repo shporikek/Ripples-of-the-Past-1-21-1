@@ -414,10 +414,6 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 			if (lookTarget == null) {
 				lookTarget = ActionTarget.EMPTY;
 			}
-			else if (lookTarget.isEmpty(level())) {
-				curAction.standRotationTarget = null;
-				lookTarget = ActionTarget.EMPTY;
-			}
 		}
 		else {
 			ActionTarget crosshairTarget = standAction.entityAim.getTarget();
