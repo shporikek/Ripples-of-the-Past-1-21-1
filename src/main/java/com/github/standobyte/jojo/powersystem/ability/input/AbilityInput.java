@@ -131,7 +131,11 @@ public class AbilityInput {
 	@Deprecated
 	@Nullable
 	public static HeldInputEntry keyPressMob(Ability ability, LivingEntity user, FriendlyByteBuf extraData, InputMethod inputMethod) {
-		return keyPressMob(ability, user, ActionTarget.EMPTY, actualBuf -> actualBuf.writeBytes(extraData), inputMethod);
+		return keyPressMob(ability, user, ActionTarget.EMPTY, actualBuf -> {
+			if (extraData != null) {
+				actualBuf.writeBytes(extraData);
+			}
+		}, inputMethod);
 	}
 
 	private static FriendlyByteBuf extraInputBuf = new FriendlyByteBuf(Unpooled.buffer());
