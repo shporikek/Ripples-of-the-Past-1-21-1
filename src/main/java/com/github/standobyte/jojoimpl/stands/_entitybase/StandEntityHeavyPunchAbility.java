@@ -41,8 +41,6 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromU
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormulas;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.util.functions.FriendlyFireCheck;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions_network.StreamCodecs;
@@ -121,8 +119,9 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 		@Override
 		public void onActionSet(EntityActionInstance prevAction) {
 			setStandOffset(0, 2, StandOffsetFromUser.Rotations.HEAD_XY, false);
-			keepStandAimedAtTarget();
-			aimAs = AimingEntity.STAND;
+			if (!isGrabVariation()) {
+				transferTargetFromPreviousPunch(prevAction);
+			}
 			if (performer instanceof StandEntity stand) {
 				finisherValue = stand.getFinisherMeter();
 				if (isGrabVariation() && stand.offsetFromUser.grabIdleOffset != null) {
@@ -182,8 +181,8 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 		public void actionPerformStart() {
 			Level level = level();
 			if (performer instanceof StandEntity stand) {
-				ActionTarget target = getPunchTarget(stand);
 				if (!level.isClientSide()) {
+					ActionTarget target = getPunchTarget(stand);
 					StandPower standPower = StandPower.get(getPowerUser());
 
 					if (StandEntityPunchAbility.playHitSound(target, level)) {
@@ -208,12 +207,11 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 
 					standPower.consumeStamina(50);
 					stand.consumeFinisherMeter(1.0001f);
-				}
-				if (target.getType() == TargetType.ENTITY) {
-					standRotationTarget = target;
-				}
-				else {
-					aimAs = AimingEntity.CAMERA_ENTITY;
+					
+					if (!target.isEmpty(level)) {
+						clientAimTarget = target;
+					}
+					setAndSyncStandRotationTarget(target);
 				}
 			}
 		}
@@ -293,7 +291,7 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 			if (isGrabVariation()) {
 				return new ActionTarget(punchTarget);
 			}
-			return StandEntityPunchAbility.getStandTargetForPunch(stand);
+			return StandEntityPunchAbility.getStandTargetForPunch(stand, this);
 		}
 
 	}

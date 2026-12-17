@@ -37,6 +37,7 @@ import com.github.standobyte.jojo.subsystems.entity_externalcontainer._stand.Sta
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.ClientEntityController;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.ActionTargetAim;
 import com.github.standobyte.jojo.util.functions.AttributeUtil;
 import com.github.standobyte.jojo.util.functions.BitwiseFlagUtil;
 import com.github.standobyte.jojo.util.functions.DamageUtil;
@@ -416,7 +417,7 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 			}
 		}
 		else {
-			ActionTarget crosshairTarget = standAction.entityAim.getTarget();
+			ActionTarget crosshairTarget = ActionTargetAim.getTargetFromClient(this).getTarget();
 			if (crosshairTarget.getEntity() instanceof LivingEntity) {
 				lookTarget = crosshairTarget;
 			}

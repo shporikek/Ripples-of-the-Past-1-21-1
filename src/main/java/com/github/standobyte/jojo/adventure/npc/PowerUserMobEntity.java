@@ -9,11 +9,13 @@ import javax.annotation.Nullable;
 import com.github.standobyte.jojo.adventure.character.CharacterPersonData;
 import com.github.standobyte.jojo.adventure.npc.ai.NpcCombatAiPrototype;
 import com.github.standobyte.jojo.adventure.npc.ai.inventory.ItemManageAI;
+import com.github.standobyte.jojo.adventure.npc.debug.CharacterTestItem;
 import com.github.standobyte.jojo.adventure.npc.debug.NpcFlags;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.init.ModEntityDataSerializers;
 import com.github.standobyte.jojo.init.ModEntityTypes;
+import com.github.standobyte.jojo.init.ModItems;
 import com.github.standobyte.jojo.mixin.entity_like_player.npc.PlayerAccessor;
 import com.github.standobyte.jojo.subsystems.entity_playerwrapper.EntityAsPlayerWrapper;
 import com.github.standobyte.jojo.subsystems.entity_playerwrapper.RemoteClientPlayerLivingWrapper;
@@ -458,6 +460,9 @@ public class PowerUserMobEntity extends Mob implements EntityAsPlayerWrapper, Ha
 	public InteractionResult doInteract(Player player, InteractionHand hand) {
 		ItemStack item = player.getItemInHand(hand);
 		if (!item.isEmpty()) {
+	    	if (item.is(ModItems.CHARACTER_TEST) && CharacterTestItem.rightClick(player, this)) {
+	    		return InteractionResult.CONSUME;
+	    	}
 			if (item.is(Items.NAME_TAG)) {
 				if (this.isAlive()) {
 					boolean canRename = player.isCreative();

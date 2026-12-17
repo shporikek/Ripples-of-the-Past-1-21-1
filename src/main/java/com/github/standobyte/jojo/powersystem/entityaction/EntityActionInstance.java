@@ -4,17 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.client.entityanim.LivingAnimState;
 import com.github.standobyte.jojo.client.entityanim.LivingAnimState.AnimSource;
 import com.github.standobyte.jojo.customobjects.entity_projectile.DamagingEntity;
 import com.github.standobyte.jojo.entityattachment.syncheddata.SynchedDataHelper;
 import com.github.standobyte.jojo.init.ModDamageTypes;
+import com.github.standobyte.jojo.network.c2s.ClAimTargetPacket;
+import com.github.standobyte.jojo.network.s2c.TrAimTargetPacket;
 import com.github.standobyte.jojo.powersystem.ability.AbilityUsageGroup;
 import com.github.standobyte.jojo.powersystem.entityaction.netcode.TrEntityActionPhaseTimePacket;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
@@ -26,10 +30,13 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromU
 import com.github.standobyte.jojo.powersystem.standpower.type.StandType;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.AimingEntity;
+import com.github.standobyte.jojo.util.functions.AttributeUtil;
 import com.github.standobyte.jojo.util.functions.DamageUtil;
 import com.github.standobyte.jojo.util.functions.FriendlyFireCheck;
+import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 import com.github.standobyte.jojo.util.objects_mc.EntityResolver;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityPunchAbility;
 
 import it.unimi.dsi.fastutil.objects.Object2FloatArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatMap;
@@ -43,10 +50,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -71,8 +80,9 @@ public class EntityActionInstance implements HeldInput {
 	protected LivingEntity performer;
 	protected EntityResolver powerUser = new EntityResolver();
 	
+	@Nullable public ActionTarget clientAimTarget;
 	@Nullable public ActionTarget standRotationTarget;
-	public AimingEntity aimAs = AimingEntity.CAMERA_ENTITY;
+	@Deprecated public AimingEntity aimAs = AimingEntity.CAMERA_ENTITY;
 	
 	@Nullable protected List<StandEffectInstance> punchModifiers;
 	
@@ -131,6 +141,10 @@ public class EntityActionInstance implements HeldInput {
 	}
 	
 	public void extraClientInput(FriendlyByteBuf input) {}
+	
+	public void initAimTarget(ActionTarget aimTarget) {
+		this.clientAimTarget = aimTarget;
+	}
 	
 
 	/**
@@ -291,16 +305,11 @@ public class EntityActionInstance implements HeldInput {
 		return dmgSource;
 	}
 	
+	@Deprecated(forRemoval = true)
 	public void keepStandAimedAtTarget() {
-		Level level = level();
-		if (!level.isClientSide()) {
-			ActionTarget aimTarget = LivingComponentAction.getAim(performer).getTarget();
-			if (!aimTarget.isEmpty(level)) {
-				standRotationTarget = aimTarget;
-			}
-		}
 	}
-	
+
+	@Deprecated
 	public Entity getAimingEntity(AimingEntity aimAs) {
 		return switch (aimAs) {
 			case PLAYER -> getPowerUser();
@@ -312,6 +321,82 @@ public class EntityActionInstance implements HeldInput {
 				yield getPowerUser();
 			}
 		};
+	}
+	
+	public void transferTargetFromPreviousPunch(EntityActionInstance prevAction) {
+		Level level = level();
+		if (!level.isClientSide()) {
+			if ((this.clientAimTarget == null || this.clientAimTarget.isEmpty(level()))
+					&& performer instanceof StandEntity stand) {
+				if (prevAction != null && prevAction.clientAimTarget != null) {
+					Entity entity = prevAction.clientAimTarget.getEntity();
+					if (entity != null && StandEntityPunchAbility.canStandHit(stand, entity)
+							&& MathUtil.getAABBDistance(performer.getBoundingBox(), entity.getBoundingBox()) < AttributeUtil.getValueOrDefault(performer, Attributes.ENTITY_INTERACTION_RANGE)) {
+						this.clientAimTarget = prevAction.clientAimTarget;
+					}
+				}
+			}
+			standRotationTarget = clientAimTarget;
+		}
+	}
+	
+	public void setAndSyncStandRotationTarget(ActionTarget target) {
+		if (!level().isClientSide()) {
+			this.standRotationTarget = target;
+			PacketDistributor.sendToPlayersTrackingEntityAndSelf(performer, new TrAimTargetPacket(
+					performer.getId(), target, TrAimTargetPacket.PacketType.ACTION_STAND_ROTATION_TARGET, this.id));
+		}
+	}
+	
+	public boolean checkTargetIsInRange(ActionTarget target) {
+		Level level = level();
+		if (target != null && !target.isEmpty(level)) {
+			AABB targetBox = target.getBoundingBox(level).orElse(null);
+			if (targetBox != null) {
+				double entityMaxRange = AttributeUtil.getValueOrDefault(performer, Attributes.ENTITY_INTERACTION_RANGE);
+				double blockMaxRange = AttributeUtil.getValueOrDefault(performer, Attributes.BLOCK_INTERACTION_RANGE);
+				boolean isInRange = MathUtil.getAABBDistance(targetBox, performer.getBoundingBox()) <= switch (target.getType()) {
+					case ENTITY -> entityMaxRange;
+					case BLOCK -> blockMaxRange;
+					default -> -1;
+				};
+				return isInRange;
+			}
+		}
+		return false;
+	}
+	
+	public void cl_updateClientAimTargetAndSendToServer(Supplier<ActionTarget> aimMethod) {
+		if (level().isClientSide()) {
+			LivingEntity powerUser = getPowerUser();
+			if (powerUser == ClientProxy.getClientPlayer()) {
+				ClAimTargetPacket.PacketType packetType = null;
+				if (powerUser == performer) {
+					packetType = ClAimTargetPacket.PacketType.PLAYER_ACTION;
+				}
+				else if (performer instanceof StandEntity stand && stand.getUser() == powerUser) {
+					packetType = ClAimTargetPacket.PacketType.STAND_ACTION;
+				}
+				if (packetType != null) {
+					ActionTarget target = aimMethod.get();
+					this.clientAimTarget = target;
+					PacketDistributor.sendToServer(new ClAimTargetPacket(target, packetType, this.id));
+				}
+			}
+		}
+	}
+	
+	@ApiStatus.Internal
+	public void __receiveClientAimTargetMidAction(ActionTarget target) {
+		if (!level().isClientSide()) {
+			this.clientAimTarget = target;
+			LivingEntity trackedEntity = getPowerUser();
+			if (trackedEntity != null) {
+				trackedEntity = performer;
+			}
+			PacketDistributor.sendToPlayersTrackingEntity(trackedEntity, new TrAimTargetPacket(
+					performer.getId(), target, TrAimTargetPacket.PacketType.ACTION_AIM_TARGET, this.id));
+		}
 	}
 	
 	public final float calcFullTicks(ActionPhase targetPhase, float targetPhaseTick) {
@@ -663,6 +748,7 @@ public class EntityActionInstance implements HeldInput {
 			buffer.writeFloat(action.phasePartialTick);
 			buffer.writeFloat(action.curPhaseLength);
 			action.powerUser.writeNetwork(buffer);
+			NetworkUtil.writeOptionally(action.clientAimTarget, buffer, ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID);
 			NetworkUtil.writeOptionally(action.standRotationTarget, buffer, ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID);
 			action.toBuf(buffer);
 		}
@@ -690,6 +776,7 @@ public class EntityActionInstance implements HeldInput {
 				action.phasePartialTick = buffer.readFloat();
 				action.curPhaseLength = buffer.readFloat();
 				action.powerUser.readNetwork(buffer);
+				action.clientAimTarget = NetworkUtil.readOptional(buffer, ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID).orElse(null);
 				action.standRotationTarget = NetworkUtil.readOptional(buffer, ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID).orElse(null);
 				action.fromBuf(buffer);
 				return action;

@@ -13,7 +13,6 @@ import com.github.standobyte.jojo.client.standskin.text.StandSkinComponent;
 import com.github.standobyte.jojo.client.ui.hud_power.WindupIndicator;
 import com.github.standobyte.jojo.client.ui.utils.BlitFloat;
 import com.github.standobyte.jojo.config.core.ConfigOption;
-import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerData;
 import com.github.standobyte.jojo.powersystem.ability.condition.AbilityUsageContext;
@@ -217,12 +216,11 @@ public class Ability {
 		return ConditionCheck.POSITIVE;
 	}
 	
-	public ActionTarget cl_aim(Power<?> clientPower, LivingEntity clientPlayer) {
-		return ClientsideAim.cameraEntityAimTarget;
+	public ActionTarget cl_aim() {
+		return ClientsideAim.getVanillaTarget();
 	}
 	
 	public ConditionCheck checkAimTarget(Power<?> context, ActionTarget aimTarget) {
-		if (!context.getUser().level().isClientSide()) JojoMod.LOGGER.debug("  check {}", aimTarget);
 		return ConditionCheck.POSITIVE;
 	}
 	

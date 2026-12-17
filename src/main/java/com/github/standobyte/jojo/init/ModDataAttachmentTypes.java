@@ -18,7 +18,6 @@ import com.github.standobyte.jojo.mechanics.resolve.ResolveCounter;
 import com.github.standobyte.jojo.mechanics.voiceline.VoiceLineServerDelayTracker;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.cooldown.AbilityCooldownTracker;
-import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.powersystem.playerpower.PlayerPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
@@ -74,10 +73,6 @@ public final class ModDataAttachmentTypes {
 	
 	public static final Supplier<AttachmentType<VoiceLineServerDelayTracker>> VOICE_LINE_DELAY = ATTACHMENT_TYPES.register("voice_line_delay", 
 			() -> AttachmentType.builder(obj -> obj instanceof LivingEntity entity ? new VoiceLineServerDelayTracker(entity) : null).build());
-
-	@ApiStatus.Internal
-	public static final Supplier<AttachmentType<EntityActionInputState>> ENTITY_ABILITY_INPUT = ATTACHMENT_TYPES.register("player_ability_input", 
-			() -> AttachmentType.builder(obj -> obj instanceof LivingEntity entity ? new EntityActionInputState(entity) : null).build());
 	
 	public static final Supplier<AttachmentType<EntityClothesInventory>> HUMANOID_CLOTHES = ATTACHMENT_TYPES.register("humanoid_clothes", 
 			() -> AttachmentType.serializable(obj -> obj instanceof LivingEntity entity ? new EntityClothesInventory(entity) : null).build());

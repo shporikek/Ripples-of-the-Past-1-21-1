@@ -72,6 +72,9 @@ public class FriendlyFireCheck {
 		}
 		
 		if (attacker.playerOrMobResponsible == target.playerOrMobResponsible) {
+			if (attacker.entity == target.entity) {
+				return false;
+			}
 			if (attacker.entity == attacker.asProjectile) {
 				return projectileCanHurtOwner;
 			}

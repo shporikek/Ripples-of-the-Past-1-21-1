@@ -1,6 +1,7 @@
 package com.github.standobyte.jojoimpl.stands._entitybase;
 
 import com.github.standobyte.jojo.client.ClientGlobals;
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstance;
 import com.github.standobyte.jojo.config.RotpConfig;
@@ -21,8 +22,9 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbili
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormulas;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.HeavyPunchExplosion;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.StandEntityHeavyPunch;
@@ -33,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -117,15 +120,27 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 							stand.getSoundSource(), 1, 1, stand, stand.level()));
 				}
 			}
-			aimAs = AimingEntity.STAND;
+		}
+		
+		@Override
+		public void actionTick() {
+			// Sending the client aim target to server, so that the server gets the target the player is actually aiming at on their end by the end of the attack windup
+			if (getPhase() == ActionPhase.PERFORM) {
+				cl_updateClientAimTargetAndSendToServer(() -> ClientsideAim.getAim(
+						EntityPickContext.PLAYER_CAN_HIT, 
+						ClipContext.Block.COLLIDER, 
+						ClipContext.Fluid.NONE, 
+						UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
+						TryAsStandIfEmpty.TRUE));
+			}
 		}
 		
 		@Override
 		public void actionPerformEnd() {
 			Level level = level();
 			if (performer instanceof StandEntity stand) {
-				ActionTarget target = StandEntityPunchAbility.aimAtTargetInFront(stand);
 				if (!level.isClientSide()) {
+					ActionTarget target = StandEntityPunchAbility.getStandTargetForPunch(stand, this);
 					StandPower standPower = StandPower.get(getPowerUser());
 					
 					if (StandEntityPunchAbility.playHitSound(target, level)) {
@@ -144,12 +159,11 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 					
 					standPower.consumeStamina(100);
 					stand.consumeFinisherMeter(1.0001f);
-				}
-				if (target.getType() == TargetType.ENTITY) {
-					standRotationTarget = target;
-				}
-				else {
-					aimAs = AimingEntity.CAMERA_ENTITY;
+					
+					if (!target.isEmpty(level)) {
+						clientAimTarget = target;
+					}
+					setAndSyncStandRotationTarget(target);
 				}
 			}
 		}

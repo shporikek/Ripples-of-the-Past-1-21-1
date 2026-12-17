@@ -2,7 +2,6 @@ package com.github.standobyte.jojo.network.s2c;
 
 import com.github.standobyte.jojo.PacketsRegister;
 import com.github.standobyte.jojo.client.ClientProxy;
-import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
@@ -53,7 +52,7 @@ public record SetActionAsHeldInputPacket(short keyId, int playerId, int actionPe
 				if (performer != null) {
 					EntityActionInstance action = LivingComponentAction.getCurEntityAction(performer);
 					if (action != null && action.id == payload.actionId) {
-						EntityActionInputState inputHandler = player.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+						EntityActionInputState inputHandler = EntityActionInputState.get(player);
 						if (inputHandler != null) {
 							short keyId = payload.keyId;
 							HeldInputEntry heldInput = new HeldInputEntry(keyId, action);

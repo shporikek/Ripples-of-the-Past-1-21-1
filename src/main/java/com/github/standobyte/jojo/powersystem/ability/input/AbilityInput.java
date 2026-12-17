@@ -6,7 +6,6 @@ import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.event.ModEventHooks;
 import com.github.standobyte.jojo.event.RipplesAbilityKeyPressEvent;
-import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.network.s2c.TrAbilityUsePacket;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
@@ -94,7 +93,7 @@ public class AbilityInput {
 		
 		
 		if (action != null) {
-			EntityActionInputState inputHandler = user.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+			EntityActionInputState inputHandler = EntityActionInputState.get(user);
 			if (inputHandler != null) {
 				HeldInputEntry heldInput = new HeldInputEntry(keyId, action);
 				inputHandler.heldKeys.put(keyId, heldInput);
@@ -106,7 +105,7 @@ public class AbilityInput {
 	}
 
 	public static void keyRelease(short keyId, LivingEntity user) {
-		EntityActionInputState inputHandler = user.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+		EntityActionInputState inputHandler = EntityActionInputState.get(user);
 		if (inputHandler != null) {
 			HeldInputEntry heldAction = inputHandler.heldKeys.remove(keyId);
 			if (heldAction != null) {

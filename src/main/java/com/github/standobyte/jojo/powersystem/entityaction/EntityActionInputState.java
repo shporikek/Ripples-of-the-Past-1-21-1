@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import org.jetbrains.annotations.ApiStatus;
 
 import com.github.standobyte.jojo.entityattachment.TickingEntityData;
+import com.github.standobyte.jojo.mixininterface.PlayerTechnicalAttachments;
 import com.github.standobyte.jojo.network.s2c.SetActionAsHeldInputPacket;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer;
 
@@ -48,6 +49,10 @@ public class EntityActionInputState implements TickingEntityData {
 						playerAction.getPerformer().getId(), playerAction.id));
 			}
 		}
+	}
+	
+	public static EntityActionInputState get(LivingEntity powerUser) {
+		return ((PlayerTechnicalAttachments) powerUser).jojo_ripples$inputHeldKeysAndBuffering();
 	}
 
 }

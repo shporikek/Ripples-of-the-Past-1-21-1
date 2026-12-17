@@ -2,6 +2,7 @@ package com.github.standobyte.jojo.powersystem.standpower.entity;
 
 import java.util.function.Function;
 
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
@@ -14,9 +15,13 @@ import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 
 public class StandEntityAbility extends EntityActionAbility {
@@ -33,6 +38,16 @@ public class StandEntityAbility extends EntityActionAbility {
 	public StandEntityAbility(AbilityType<?> abilityType, AbilityId abilityId, 
 			Function<EntityActionType, ? extends EntityActionInstance> createActionObj) {
 		super(abilityType, abilityId, createActionObj);
+	}
+	
+	@Override
+	public ActionTarget cl_aim() {
+		return ClientsideAim.getAim(
+				EntityPickContext.PLAYER_CAN_HIT, 
+				ClipContext.Block.COLLIDER, 
+				ClipContext.Fluid.NONE, 
+				UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
+				TryAsStandIfEmpty.TRUE);
 	}
 	
 	

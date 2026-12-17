@@ -1,6 +1,5 @@
 package com.github.standobyte.jojo.powersystem.ability.input;
 
-import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
@@ -107,7 +106,7 @@ public class ActionInputBuffer {
 	}
 	
 	public static ActionInputBuffer get(LivingEntity user) {
-		EntityActionInputState inputState = user.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+		EntityActionInputState inputState = EntityActionInputState.get(user);
 		return inputState != null ? inputState.inputBuffer : null;
 	}
 
@@ -122,7 +121,7 @@ public class ActionInputBuffer {
 			// Remove itself from the input buffer, if the key was released before the queued action could start
 
 			if (inputMethod == InputMethod.HOLD) {
-				EntityActionInputState inputState = user.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+				EntityActionInputState inputState = EntityActionInputState.get(user);
 				if (inputState != null) {
 					if (inputState.inputBuffer.buffered == this) {
 						inputState.inputBuffer.buffered = null;

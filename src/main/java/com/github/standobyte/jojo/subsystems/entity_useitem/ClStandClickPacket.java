@@ -1,11 +1,10 @@
 package com.github.standobyte.jojo.subsystems.entity_useitem;
 
 import com.github.standobyte.jojo.PacketsRegister;
-import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState;
+import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
 import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
-import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
 import com.github.standobyte.jojo.powersystem.entityaction.netcode.SyncType;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
@@ -71,7 +70,7 @@ public record ClStandClickPacket(HitResultSync target, short internalKeyId, Inte
 					HeldInput action = LivingComponentAction.getComponent(standEntity).setAction(
 							new VanillaItemUseAsAction.ItemUsingInstance(), SyncType.TRACKING_AND_SELF);
 					if (action != null) {
-						EntityActionInputState inputHandler = player.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+						EntityActionInputState inputHandler = EntityActionInputState.get(player);
 						if (inputHandler != null) {
 							short internalKeyId = packet.internalKeyId;
 							HeldInputEntry heldInput = new HeldInputEntry(internalKeyId, action);

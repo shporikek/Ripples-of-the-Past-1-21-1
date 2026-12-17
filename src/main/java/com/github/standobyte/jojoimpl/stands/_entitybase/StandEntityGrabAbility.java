@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.init.ModItemDataComponents;
 import com.github.standobyte.jojo.powersystem.Power;
@@ -25,9 +26,10 @@ import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracker;
 import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracking;
 import com.github.standobyte.jojo.subsystems.itemtracking.OriginalItemPosComponent;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil;
-import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.util.functions.ItemUtil;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRestoreTerrainAbility;
@@ -43,6 +45,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -60,6 +63,16 @@ public class StandEntityGrabAbility extends StandEntityAbility {
 		return super.isAbilityAvailable(context) && StandUtil.getStandGrabTarget(context) == null;
 	}
 	
+	@Override
+	public ActionTarget cl_aim() {
+		return ClientsideAim.getAim(
+				EntityPickContext.ANY_EXCEPT_PLAYER, 
+				ClipContext.Block.COLLIDER, 
+				ClipContext.Fluid.NONE, 
+				UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
+				TryAsStandIfEmpty.TRUE);
+	}
+	
 
 	public static class StandEntityGrab extends EntityActionInstance {
 
@@ -70,8 +83,10 @@ public class StandEntityGrabAbility extends StandEntityAbility {
 		@Override
 		public void onActionSet(EntityActionInstance prevAction) {
 			setStandOffset(0, 2, StandOffsetFromUser.Rotations.HEAD_XY, false);
-			keepStandAimedAtTarget();
-			aimAs = AimingEntity.STAND;
+			Level level = level();
+			if (!level.isClientSide()) {
+				standRotationTarget = clientAimTarget;
+			}
 			tossStandHeldItems(EquipmentSlot.OFFHAND);
 		}
 
@@ -85,7 +100,7 @@ public class StandEntityGrabAbility extends StandEntityAbility {
 								entity instanceof LivingEntity living && (
 										LivingComponentGrab.getEntityGrabbedBy(living) != null
 										|| LivingComponentGrab.getEntityGrabbing(living) != null)), 
-						0);
+						standEntity.getPrecision());
 				if (!level.isClientSide()) {
 					switch (target.getType()) {
 						case ENTITY -> {
@@ -141,13 +156,6 @@ public class StandEntityGrabAbility extends StandEntityAbility {
 					}
 					StandPower standPower = StandPower.get(getPowerUser());
 					standPower.consumeStamina(10);
-				}
-				
-				if (target.getType() == TargetType.ENTITY) {
-					standRotationTarget = target;
-				}
-				else {
-					aimAs = AimingEntity.CAMERA_ENTITY;
 				}
 			}
 		}

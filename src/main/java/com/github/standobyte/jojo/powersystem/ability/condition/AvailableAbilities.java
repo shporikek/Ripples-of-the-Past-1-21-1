@@ -32,7 +32,7 @@ public class AvailableAbilities {
 		
 		for (AbilityConditionCheck abilityContainer : _inMoveset.values()) {
 			Ability ability = abilityContainer.ability;
-			ActionTarget target = ability.cl_aim(power, power.getUser());
+			ActionTarget target = ability.cl_aim();
 			abilityContainer.setAimTarget(target);
 		}
 		

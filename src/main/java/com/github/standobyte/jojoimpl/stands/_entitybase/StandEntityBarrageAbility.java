@@ -35,7 +35,6 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormula
 import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions_network.StreamCodecs;
 
@@ -116,7 +115,6 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		@Override
 		public void onActionSet(EntityActionInstance prevAction) {
 			setStandOffset(0, 1.5, StandOffsetFromUser.Rotations.HEAD_XY, true);
-			aimAs = AimingEntity.STAND;
 			Level level = performer.level();
 			if (performer instanceof StandEntity stand) {
 				if (level.isClientSide()) {

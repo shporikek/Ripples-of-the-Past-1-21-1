@@ -19,7 +19,8 @@ public class GameRendererMixin {
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = 
 			"Lnet/minecraft/util/profiling/ProfilerFiller;push(Ljava/lang/String;)V", args = "ldc=center"))
 	public void jojo_ripples$afterAimTargetPick(CallbackInfo ci) {
-		ClientsideAim.updateTarget(minecraft, minecraft.getTimer().getGameTimeDeltaPartialTick(true));
+		float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+		ClientsideAim.updateTarget(minecraft, partialTick);
 	}
 
 }

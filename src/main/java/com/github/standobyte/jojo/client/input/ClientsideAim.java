@@ -2,18 +2,21 @@ package com.github.standobyte.jojo.client.input;
 
 import javax.annotation.Nullable;
 
+import org.jetbrains.annotations.ApiStatus;
+
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.util.functions.ClientUtil;
 import com.github.standobyte.jojo.network.c2s.ClAimTargetPacket;
-import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
-import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.subsystems.target.ActionTargetAim;
+import com.github.standobyte.jojo.subsystems.target.AimOptions;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil;
 import com.github.standobyte.jojo.util.functions.AttributeUtil;
-import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityPunchAbility;
-import com.github.standobyte.v1_21_4_stuff.missingmethods._EntitySelector;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -28,9 +31,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ClientsideAim {
-	public static ActionTarget cameraEntityAimTarget = ActionTarget.EMPTY;
-	public static ActionTargetAim playerAim = new ActionTargetAim();
-	public static ActionTargetAim standAim = new ActionTargetAim();
 	
 	@Nullable
 	public static LivingEntity getCameraLivingEntity(Minecraft mc) {
@@ -44,11 +44,136 @@ public class ClientsideAim {
 		return null;
 	}
 	
+	protected static final AimOptions.EnumPermutations OPTION_PERMUTATIONS = new AimOptions.EnumPermutations(
+			EntityPickContext.values(), 
+			ClipContext.Block.values(), 
+			ClipContext.Fluid.values(), 
+			UseStandPrecision.values(), 
+			TryAsStandIfEmpty.values());
+	protected static final int CACHE_SIZE = OPTION_PERMUTATIONS.count + 1;
+	protected static ActionTarget[] cache = new ActionTarget[CACHE_SIZE];
+	protected static float partialTick;
+	
+	public static ActionTarget getVanillaTarget() {
+		int cacheIndex = CACHE_SIZE - 1;
+		ActionTarget target = cache[cacheIndex];
+		if (target == null) {
+			Minecraft mc = Minecraft.getInstance();
+			target = mc.hitResult != null ? ActionTarget.fromVanilla(mc.hitResult) : ActionTarget.EMPTY;
+			cache[cacheIndex] = target;
+		}
+		return target;
+	}
+
+	public static ActionTarget getAim(
+			EntityPickContext entityPick, 
+			ClipContext.Block blockPick, 
+			ClipContext.Fluid fluidPick, 
+			UseStandPrecision useStandPrecision,
+			TryAsStandIfEmpty tryAsStandIfEmpty) {
+		int cacheIndex = OPTION_PERMUTATIONS.getIndex(
+				entityPick,
+				blockPick,
+				fluidPick,
+				useStandPrecision,
+				tryAsStandIfEmpty);
+		ActionTarget target = cache[cacheIndex];
+		if (target == null) {
+			target = doAim(entityPick, blockPick, fluidPick, useStandPrecision, tryAsStandIfEmpty);
+			cache[cacheIndex] = target;
+		}
+		return target;
+	}
+	
+	protected static ActionTarget doAim(
+			EntityPickContext entityPick, 
+			ClipContext.Block blockPick, 
+			ClipContext.Fluid fluidPick, 
+			UseStandPrecision useStandPrecision,
+			TryAsStandIfEmpty tryAsStandIfEmpty) {
+		Minecraft mc = Minecraft.getInstance();
+		LivingEntity player = mc.player;
+		if (mc.level == null || player == null) {
+			return ActionTarget.EMPTY;
+		}
+		
+		Entity cameraEntity = ClientUtil.getCameraEntity();
+		Vec3 lookPos = cameraEntity.getEyePosition(partialTick);
+		Vec3 lookVec = cameraEntity.calculateViewVector(
+				Mth.clamp(partialTick, cameraEntity.xRotO, cameraEntity.getXRot()), 
+				Mth.clamp(partialTick, cameraEntity.yRotO, cameraEntity.getYRot()));
+		double blockMaxRange = AttributeUtil.ifLivingGetValueOrDefault(cameraEntity, Attributes.BLOCK_INTERACTION_RANGE);
+		double entityMaxRange = AttributeUtil.ifLivingGetValueOrDefault(cameraEntity, Attributes.ENTITY_INTERACTION_RANGE);
+		if (precisionAimingDisabled(mc)) {
+			useStandPrecision = UseStandPrecision.FALSE;
+		}
+		double standPrecision = useStandPrecision != UseStandPrecision.FALSE && ClientGlobals.playerStandEntity != null ? ClientGlobals.playerStandEntity.getPrecision() : 0;
+		ActionTarget target = HitResultUtil.clip(lookPos, lookVec, 
+				blockMaxRange, entityMaxRange, 
+				mc.level, entity -> entityPick.canAimAt(player, entity), 
+				blockPick, fluidPick, 
+				cameraEntity, 
+				standPrecision, useStandPrecision == UseStandPrecision.TRUE);
+		
+		boolean retryAsStand = tryAsStandIfEmpty == TryAsStandIfEmpty.TRUE && (
+				target.getType() == TargetType.EMPTY
+				|| target.getType() != TargetType.ENTITY && useStandPrecision == UseStandPrecision.TRUE);
+		if (retryAsStand) {
+			Entity standEntity = ClientGlobals.playerStandEntity;
+			if (standEntity != null) {
+				Vec3 standLookPos = standEntity.getEyePosition(partialTick);
+				Vec3 standLookVec = standEntity.calculateViewVector(
+						Mth.clamp(partialTick, standEntity.xRotO, standEntity.getXRot()), 
+						Mth.clamp(partialTick, standEntity.yRotO, standEntity.getYRot()));
+				double standBlockMaxRange = AttributeUtil.ifLivingGetValueOrDefault(standEntity, Attributes.BLOCK_INTERACTION_RANGE);
+				double standEntityMaxRange = AttributeUtil.ifLivingGetValueOrDefault(standEntity, Attributes.ENTITY_INTERACTION_RANGE);
+				target = HitResultUtil.clip(standLookPos, standLookVec, 
+						standBlockMaxRange, standEntityMaxRange, 
+						mc.level, entity -> entityPick.canAimAt(player, entity), 
+						blockPick, fluidPick, 
+						standEntity, 
+						standPrecision, useStandPrecision == UseStandPrecision.TRUE);
+			}
+		}
+		
+		return target;
+	}
+	
+	public static boolean precisionAimingDisabled(Minecraft mc) {
+		return mc.player == null || mc.player.isShiftKeyDown();
+	}
+	
+	
+	public static ActionTarget cameraEntityAimTarget = ActionTarget.EMPTY;
+	@Nullable public static ActionTargetAim playerAim;
+	@Nullable public static ActionTargetAim standAim;
+	@ApiStatus.Internal
 	public static void updateTarget(Minecraft mc, float partialTick) {
 		cameraEntityAimTarget = ActionTarget.EMPTY;
-		if (mc.level == null || mc.player == null) {
+		for (int i = 0; i < cache.length; i++) {
+			cache[i] = null;
+		}
+		ClientsideAim.partialTick = partialTick;
+		
+		StandEntity stand = ClientGlobals.playerStandEntity;
+		
+		if (mc.player != null) {
+			playerAim = ActionTargetAim.getTargetFromClient(mc.player);
 			playerAim.setTarget(ActionTarget.EMPTY);
+		}
+		else {
+			playerAim = null;
+		}
+		
+		if (stand != null) {
+			standAim = ActionTargetAim.getTargetFromClient(stand);
 			standAim.setTarget(ActionTarget.EMPTY);
+		}
+		else {
+			standAim = null;
+		}
+		
+		if (mc.level == null || mc.player == null) {
 			return;
 		}
 		
@@ -63,6 +188,7 @@ public class ClientsideAim {
 					VoxelShape collisionShape = blockState.getCollisionShape(mc.level, blockPos);
 					yield !collisionShape.isEmpty();
 				}
+				case ENTITY -> EntityPickContext.ANY_EXCEPT_PLAYER.canAimAt(mc.player, vanillaAimTarget.getEntity());
 				default -> true;
 			};
 			if (useVanillaTarget) {
@@ -71,94 +197,46 @@ public class ClientsideAim {
 			}
 		}
 		if (redoAim) {
-			Vec3 lookPos = cameraEntity.getEyePosition(partialTick);
-			Vec3 lookVec = cameraEntity.calculateViewVector(
-					Mth.clamp(partialTick, cameraEntity.xRotO, cameraEntity.getXRot()), 
-					Mth.clamp(partialTick, cameraEntity.yRotO, cameraEntity.getYRot()));
-			cameraEntityAimTarget = HitResultUtil.clip(lookPos, lookVec, 
-					AttributeUtil.ifLivingGetValueOrDefault(cameraEntity, Attributes.BLOCK_INTERACTION_RANGE), 
-					AttributeUtil.ifLivingGetValueOrDefault(cameraEntity, Attributes.ENTITY_INTERACTION_RANGE), 
-					mc.level, _EntitySelector.CAN_BE_PICKED, 
-					ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 
-					cameraEntity, 0);
+			cameraEntityAimTarget = getAim(
+					EntityPickContext.ANY_EXCEPT_PLAYER, 
+					ClipContext.Block.COLLIDER, 
+					ClipContext.Fluid.NONE, 
+					UseStandPrecision.FALSE,
+					TryAsStandIfEmpty.FALSE);
 		}
 
-		boolean isPlayerCameraEntity = cameraEntity == mc.player;
-		if (isPlayerCameraEntity) {
-			playerAim.setTarget(cameraEntityAimTarget);
-		}
-		else {
-			playerAim.setTarget(ActionTarget.EMPTY);
-		}
-		
-		StandEntity stand = ClientGlobals.playerStandEntity;
-		if (stand != null) {
-			EntityActionInstance curAction = LivingComponentAction.getCurEntityAction(stand);
-
-			LivingEntity aiming;
-			if (isPlayerCameraEntity && curAction == null) {
-				aiming = mc.player;
-			}
-			else if (curAction != null) {
-				aiming = switch (curAction.aimAs) {
-					case PLAYER -> mc.player;
-					case STAND -> stand;
-					case CAMERA_ENTITY -> isPlayerCameraEntity ? mc.player : stand;
-				};
+		if (playerAim != null) {
+			boolean isPlayerCameraEntity = cameraEntity == mc.player;
+			if (isPlayerCameraEntity) {
+				playerAim.setTarget(cameraEntityAimTarget);
 			}
 			else {
-				aiming = stand;
-			}
-
-			boolean updateStandAim = true;
-			ActionTarget standTarget = cameraEntityAimTarget;
-			if (standTarget.isEmpty(mc.level)) {
-				/*
-				 * A crutch that patches aiming for abilities like Crazy Diamond's healing (hold and aim at an entity).
-				 * Due to stand user offset interpolation, when I tell the stand to move in front of me, 
-				 * on the next tick it's still a tiny bit behind me, which may cause the target that is just in the range for the player 
-				 * to still be out of reach for the stand, until it's completely in front of me
-				 */
-				boolean standOffsetLerping = aiming == stand && isPlayerCameraEntity && stand.isFollowingUser() && stand.offsetFromUser.getLerpAmount() < 1;
-				if (standOffsetLerping) {
-					updateStandAim = false;
-				}
-				else {
-					Vec3 lookPos = aiming.getEyePosition(partialTick);
-					Vec3 lookVec = aiming.calculateViewVector(
-							Mth.clamp(partialTick, aiming.xRotO, aiming.getXRot()), 
-							Mth.clamp(partialTick, aiming.yRotO, aiming.getYRot()));
-					ActionTarget target = HitResultUtil.clip(lookPos, lookVec, 
-							stand.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE), stand.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), 
-							aiming.level(), entity -> StandEntityPunchAbility.canStandHit(stand, entity), 
-							ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 
-							aiming, precisionAimingDisabled(mc) ? 0 : stand.getPrecision());
-					standTarget = target;
-				}
-			}
-			if (updateStandAim) {
-				standAim.setTarget(standTarget);
+				playerAim.setTarget(ActionTarget.EMPTY);
 			}
 		}
-		else {
-			standAim.setTarget(ActionTarget.EMPTY);
+		
+		if (stand != null && standAim != null) {
+			ActionTarget standIdleTarget = getAim(
+					EntityPickContext.PLAYER_CAN_HIT, 
+					ClipContext.Block.COLLIDER, 
+					ClipContext.Fluid.NONE, 
+					UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
+					TryAsStandIfEmpty.FALSE);
+			standAim.setTarget(standIdleTarget);
 		}
 	}
 	
+	@ApiStatus.Internal
 	public static void updateTargetWithServer(Minecraft mc) {
 		if (mc.level != null) {
-			if (playerAim.checkDirty()) {
-				PacketDistributor.sendToServer(new ClAimTargetPacket(playerAim.getTarget(), ClAimTargetPacket.PacketType.PLAYER));
+			if (playerAim != null && playerAim.checkDirty()) {
+				PacketDistributor.sendToServer(new ClAimTargetPacket(playerAim.getTarget(), ClAimTargetPacket.PacketType.PLAYER_AIM_TARGET));
 			}
 			
-			if (standAim.checkDirty()) {
-				PacketDistributor.sendToServer(new ClAimTargetPacket(standAim.getTarget(), ClAimTargetPacket.PacketType.STAND));
+			if (standAim != null && standAim.checkDirty()) {
+				PacketDistributor.sendToServer(new ClAimTargetPacket(standAim.getTarget(), ClAimTargetPacket.PacketType.STAND_IDLE_AIM_TARGET));
 			}
 		}
-	}
-	
-	public static boolean precisionAimingDisabled(Minecraft mc) {
-		return mc.player == null || mc.player.isShiftKeyDown();
 	}
 
 }

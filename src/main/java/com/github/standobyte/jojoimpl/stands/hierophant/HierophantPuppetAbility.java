@@ -62,8 +62,7 @@ public class HierophantPuppetAbility extends StandEntityAbility {
 		
 		@Override
 		public void onActionSet(@Nullable EntityActionInstance prevAction) {
-			keepStandAimedAtTarget();
-			if (standRotationTarget != null && standRotationTarget.getEntity() instanceof LivingEntity targetLiving) {
+			if (clientAimTarget != null && clientAimTarget.getEntity() instanceof LivingEntity targetLiving) {
 				this.targetEntity = targetLiving;
 			}
 		}

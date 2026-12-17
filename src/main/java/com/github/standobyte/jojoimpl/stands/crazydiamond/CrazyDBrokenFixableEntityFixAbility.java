@@ -208,7 +208,7 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 			}
 			else {
 				if (standRotationTarget != null) {
-					standRotationTarget.resolveEntityId(level);
+					standRotationTarget = standRotationTarget.resolveEntityId(level);
 				}
 			}
 			
