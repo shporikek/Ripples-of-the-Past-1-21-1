@@ -2,14 +2,19 @@ package com.github.standobyte.jojo.subsystems.target;
 
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil.AABBClip;
 
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 public enum TargetHitPart {
 	HEAD,
 	TORSO_ARMS,
 	LEGS;
+	
+	public static final StreamCodec<FriendlyByteBuf, TargetHitPart> STREAM_CODEC = NeoForgeStreamCodecs.enumCodec(TargetHitPart.class);
 	
 	public static TargetHitPart getHitPart(Entity aimingEntity, LivingEntity targetEntity) {
 		AABBClip clip = HitResultUtil.getClipPos(aimingEntity, targetEntity.getBoundingBox());

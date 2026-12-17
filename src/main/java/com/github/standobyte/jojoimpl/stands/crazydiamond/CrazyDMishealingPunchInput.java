@@ -1,9 +1,12 @@
 package com.github.standobyte.jojoimpl.stands.crazydiamond;
 
 import java.util.ArrayDeque;
+import java.util.Optional;
 import java.util.Queue;
 
 import com.github.standobyte.jojo.client.ClientProxy;
+import com.github.standobyte.jojo.client.input.ClientsideAim;
+import com.github.standobyte.jojo.client.util.functions.ClientUtil;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.init.ModEntityAttributes;
 import com.github.standobyte.jojo.init.ModStatusEffects;
@@ -20,14 +23,21 @@ import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
+import com.github.standobyte.jojo.subsystems.target.TargetHitPart;
+import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 import com.github.standobyte.jojo.util.reflection.ClientReflection;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.StandEntityHeavyPunch;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -65,6 +75,27 @@ public class CrazyDMishealingPunchInput extends Ability {
 	}
 	
 	@Override
+	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
+		ActionTarget aimTarget = ClientsideAim.getAim(
+				EntityPickContext.PLAYER_CAN_HIT, 
+				ClipContext.Block.COLLIDER, 
+				ClipContext.Fluid.NONE, 
+				UseStandPrecision.TRUE,
+				TryGetEntityWithStandIfEmpty.TRUE);
+		TargetHitPart targetBodyPart = null;
+		Entity aimTargetEntity = aimTarget.getEntity();
+		if (aimTargetEntity instanceof LivingEntity aimTargetLiving) {
+			targetBodyPart = TargetHitPart.getHitPart(ClientUtil.getCameraEntity(), aimTargetLiving);
+		}
+		
+		writeTargetedBodyPart(serverboundBuf, Optional.ofNullable(targetBodyPart));
+	}
+	
+	public static void writeTargetedBodyPart(FriendlyByteBuf inputBuf, Optional<TargetHitPart> targetBodyPart) {
+		NetworkUtil.writeOptional(targetBodyPart, inputBuf, TargetHitPart.STREAM_CODEC);
+	}
+	
+	@Override
 	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {
 		if (!level.isClientSide()) {
 			StandPower standPower = StandPower.get(user);				if (standPower == null) return;
@@ -76,6 +107,8 @@ public class CrazyDMishealingPunchInput extends Ability {
 					&& punch.getPunchModifiers().isEmpty()) {
 				CrazyDMishealingPunchEffect punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_MISHEALING.get().create(level);
 				standPower.userStandEffects.addEffect(punchEffect);
+				Optional<TargetHitPart> targetBodyPart = NetworkUtil.readOptional(extraClientInput, TargetHitPart.STREAM_CODEC);
+				targetBodyPart.ifPresent(bodyPart -> punchEffect.synchedData.set(CrazyDMishealingPunchEffect.HIT_BODY_PART, bodyPart));
 			}
 		}
 	}

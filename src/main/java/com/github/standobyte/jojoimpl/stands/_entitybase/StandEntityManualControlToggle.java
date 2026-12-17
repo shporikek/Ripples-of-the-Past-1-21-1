@@ -44,7 +44,11 @@ public class StandEntityManualControlToggle extends Ability {
 	@Override
 	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
 		boolean shift = InputHandler.getInstance().isKeyHeld(InputConstants.KEY_LSHIFT);
-		serverboundBuf.writeBoolean(shift);
+		writeShiftInput(serverboundBuf, shift);
+	}
+	
+	public static void writeShiftInput(FriendlyByteBuf inputBuf, boolean shift) {
+		inputBuf.writeBoolean(shift);
 	}
 	
 	@Override

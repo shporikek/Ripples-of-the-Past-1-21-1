@@ -1,6 +1,7 @@
 package com.github.standobyte.jojo.powersystem.ability.input;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
@@ -19,6 +20,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 
+import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -129,13 +131,22 @@ public class AbilityInput {
 	@Deprecated
 	@Nullable
 	public static HeldInputEntry keyPressMob(Ability ability, LivingEntity user, FriendlyByteBuf extraData, InputMethod inputMethod) {
-		return keyPressMob(ability, user, ActionTarget.EMPTY, extraData, inputMethod);
+		return keyPressMob(ability, user, ActionTarget.EMPTY, actualBuf -> extraData.readBytes(actualBuf), inputMethod);
 	}
 
+	private static FriendlyByteBuf extraInputBuf = new FriendlyByteBuf(Unpooled.buffer());
 	@Nullable
-	public static HeldInputEntry keyPressMob(Ability ability, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraData, InputMethod inputMethod) {
+	public static HeldInputEntry keyPressMob(Ability ability, LivingEntity user, ActionTarget aimTarget, @Nullable Consumer<FriendlyByteBuf> extraInput, InputMethod inputMethod) {
 		short keyId = (short) pseudoKey.incrementAndGet();
-		return keyPress(keyId, ability, user, aimTarget, extraData, inputMethod, 0, BufferingState.clickOnly(), null);
+		if (extraInput != null) {
+			extraInput.accept(extraInputBuf);
+		}
+		HeldInputEntry heldAction = keyPress(keyId, ability, 
+				user, aimTarget, extraInputBuf, 
+				inputMethod, 0, 
+				BufferingState.clickOnly(), null);
+		extraInputBuf.clear();
+		return heldAction;
 	}
 	private static final AtomicInteger pseudoKey = new AtomicInteger();
 	
