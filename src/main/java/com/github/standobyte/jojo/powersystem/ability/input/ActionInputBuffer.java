@@ -1,5 +1,7 @@
 package com.github.standobyte.jojo.powersystem.ability.input;
 
+import javax.annotation.Nullable;
+
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
@@ -10,7 +12,9 @@ import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputStat
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
 import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 
+import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,12 +22,12 @@ import net.minecraft.world.entity.LivingEntity;
 public class ActionInputBuffer {
 	protected BufferedInputEntry buffered;
 
-	public void bufferClickInput(AbilityId abilityToBuffer, ActionTarget aimTarget) {
-		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.CLICK, aimTarget);
+	public void bufferClickInput(AbilityId abilityToBuffer, ActionTarget aimTarget, ByteBuf extraInput) {
+		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.CLICK, aimTarget, NetworkUtil.copyArrayFromBuf(extraInput));
 	}
 
-	public HeldInput bufferHeldInput(AbilityId abilityToBuffer, ActionTarget aimTarget) {
-		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.HOLD, aimTarget);
+	public HeldInput bufferHeldInput(AbilityId abilityToBuffer, ActionTarget aimTarget, ByteBuf extraInput) {
+		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.HOLD, aimTarget, NetworkUtil.copyArrayFromBuf(extraInput));
 		return buffered;
 	}
 	
@@ -82,7 +86,10 @@ public class ActionInputBuffer {
 				if (abilityContainer != null && abilityContainer.conditionCheck.positive()) {
 					Ability ability = abilityContainer.ability;
 					BufferingState bufferingState = BufferingState.buffered();
-					ability.writeExtraInput(inputBuf, user, false);
+					byte[] extraInput = buffered.extraInput;
+					if (extraInput != null) {
+						inputBuf.writeBytes(extraInput);
+					}
 					HeldInput newAction = ability.onKeyPress(user.level(), user, abilityContainer.aimTarget, inputBuf, 
 							buffered.inputMethod, 0, bufferingState);
 					inputBuf.clear();
@@ -111,7 +118,8 @@ public class ActionInputBuffer {
 	}
 
 
-	public static record BufferedInputEntry(AbilityId baseAbilityId, InputMethod inputMethod, ActionTarget aimTarget) implements HeldInput {
+	public static record BufferedInputEntry(AbilityId baseAbilityId, InputMethod inputMethod, 
+			ActionTarget aimTarget, @Nullable byte[] extraInput) implements HeldInput {
 
 		@Override
 		public void onKeyRelease(LivingEntity user) {

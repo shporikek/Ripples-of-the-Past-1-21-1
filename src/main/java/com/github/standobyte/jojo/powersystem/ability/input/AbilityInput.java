@@ -17,6 +17,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputStat
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
 import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,8 +80,8 @@ public class AbilityInput {
 				if (actionInputBuffer != null) {
 					if (baseAbilityForBuffering == null) baseAbilityForBuffering = ability.abilityId;
 					switch (inputMethod) {
-						case CLICK -> actionInputBuffer.bufferClickInput(baseAbilityForBuffering, aimTarget);
-						case HOLD -> heldInputObj = actionInputBuffer.bufferHeldInput(baseAbilityForBuffering, aimTarget);
+						case CLICK -> actionInputBuffer.bufferClickInput(baseAbilityForBuffering, aimTarget, extraClientInput);
+						case HOLD -> heldInputObj = actionInputBuffer.bufferHeldInput(baseAbilityForBuffering, aimTarget, extraClientInput);
 					}
 				}
 				action = heldInputObj;
@@ -88,7 +89,9 @@ public class AbilityInput {
 		}
 		if (!level.isClientSide()) {
 			PacketDistributor.sendToPlayersTrackingEntity(user, 
-					TrAbilityUsePacket.keyPress(user.getId(), keyId, ability, inputMethod, aimTarget, clickHoldResolveTime, user));
+					TrAbilityUsePacket.keyPress(user.getId(), keyId, 
+							ability, inputMethod, 
+							aimTarget, NetworkUtil.copyArrayFromBuf(extraClientInput), clickHoldResolveTime, user));
 		}
 		
 		

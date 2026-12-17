@@ -267,7 +267,7 @@ public class Ability {
 	}
 	
 	/** @deprecated Override the method above instead. */
-	@Deprecated()
+	@Deprecated
 	public Component getNameWithContext(Power<?> context) {
 		return getName(context);
 	}
@@ -278,7 +278,7 @@ public class Ability {
 	}
 
 	/** @deprecated Override the method above instead. */
-	@Deprecated()
+	@Deprecated
 	public String getSpriteName(Power<?> context) {
 		return spriteName;
 	}
@@ -291,15 +291,21 @@ public class Ability {
 	}
 	
 	/** @deprecated Override the method above instead. */
-	@Deprecated()
+	@Deprecated
 	public void renderAbilityIcon(Power<?> context, 
 			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
 	}
 	
 	// 
+
 	
+	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
+		writeExtraInput(serverboundBuf, user, true);
+	}
 	
+	/** @deprecated Override the method above instead. */
+	@Deprecated
 	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user, boolean isClientPlayer) {}
 
 	

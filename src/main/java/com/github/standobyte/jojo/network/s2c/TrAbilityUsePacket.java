@@ -11,8 +11,9 @@ import com.github.standobyte.jojo.powersystem.ability.input.AbilityInput;
 import com.github.standobyte.jojo.powersystem.ability.input.AbilityInput.InputEventType;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -27,33 +28,34 @@ public class TrAbilityUsePacket implements CustomPacketPayload {
 	private final Ability abilityEncode;
 	private final AbilityInputNetwork abilityDecoded;
 	private final ActionTarget aimTargetOnClick;
+	private final byte[] extraInput;
 	private final float timeTookToResolve;
 	private final LivingEntity senderUser;
-	private RegistryFriendlyByteBuf extraData;
 	
 	public static TrAbilityUsePacket keyPress(int entityId, short key, 
 			Ability ability, InputMethod inputMethod, 
-			ActionTarget aimTargetOnClick, float timeTookToResolve, LivingEntity serverUser) {
+			ActionTarget aimTargetOnClick, byte[] extraInput, float timeTookToResolve, LivingEntity serverUser) {
 		InputEventType inputEvent = switch (inputMethod) {
 			case CLICK -> InputEventType.PRESS_CLICK;
 			case HOLD -> InputEventType.PRESS_HOLD;
 		};
-		return new TrAbilityUsePacket(entityId, key, inputEvent, ability, null, aimTargetOnClick, timeTookToResolve, serverUser);
+		return new TrAbilityUsePacket(entityId, key, inputEvent, ability, null, aimTargetOnClick, extraInput, timeTookToResolve, serverUser);
 	}
 	
 	public static TrAbilityUsePacket releaseHold(int entityId, short key) {
-		return new TrAbilityUsePacket(entityId, key, InputEventType.RELEASE, null, null, null, 0, null);
+		return new TrAbilityUsePacket(entityId, key, InputEventType.RELEASE, null, null, null, null, 0, null);
 	}
 	
 	private TrAbilityUsePacket(int entityId, short key, InputEventType inputType, 
 			@Nullable Ability abilityEncode, @Nullable AbilityInputNetwork abilityDecoded, 
-			ActionTarget aimTargetOnClick, float timeTookToResolve, LivingEntity serverUser) {
+			ActionTarget aimTargetOnClick, byte[] extraInput, float timeTookToResolve, LivingEntity serverUser) {
 		this.entityId = entityId;
 		this.key = key;
 		this.inputType = inputType;
 		this.abilityEncode = abilityEncode;
 		this.abilityDecoded = abilityDecoded;
 		this.aimTargetOnClick = aimTargetOnClick;
+		this.extraInput = extraInput;
 		this.timeTookToResolve = timeTookToResolve;
 		this.senderUser = serverUser;
 	}
@@ -78,13 +80,14 @@ public class TrAbilityUsePacket implements CustomPacketPayload {
 			buf.writeInt(packet.entityId);
 			buf.writeShort(packet.key);
 			buf.writeEnum(packet.inputType);
-			if (packet.inputType != InputEventType.RELEASE) {
-				AbilityInputNetwork.encodeInput(buf, packet.senderUser, packet.abilityEncode);
-				ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID.encode(buf, packet.aimTargetOnClick);
-				buf.writeFloat(packet.timeTookToResolve);
-				if (packet.abilityEncode != null) {
-					packet.abilityEncode.writeExtraInput(buf, packet.senderUser, false);
-				}	
+			switch (packet.inputType) {
+				case PRESS_CLICK, PRESS_HOLD -> {
+					AbilityInputNetwork.encodeInput(buf, packet.senderUser, packet.abilityEncode);
+					ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID.encode(buf, packet.aimTargetOnClick);
+					buf.writeByteArray(packet.extraInput);
+					buf.writeFloat(packet.timeTookToResolve);
+				}
+				case RELEASE -> {}
 			}
 		}
 
@@ -97,16 +100,19 @@ public class TrAbilityUsePacket implements CustomPacketPayload {
 				case PRESS_CLICK, PRESS_HOLD -> {
 					AbilityInputNetwork ability = AbilityInputNetwork.decodeInput(buf);
 					ActionTarget aimTarget = ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID.decode(buf);
+					byte[] extraInput = buf.readByteArray();
 					float timeTookToResolve = buf.readFloat();
 					
-					TrAbilityUsePacket packet = new TrAbilityUsePacket(entityId, key, inputType, null, ability, aimTarget, timeTookToResolve, null);
-					packet.extraData = NetworkUtil.extraPacketData(buf, buf.registryAccess());
+					TrAbilityUsePacket packet = new TrAbilityUsePacket(entityId, key, inputType, 
+							null, ability, 
+							aimTarget, extraInput, timeTookToResolve, null);
 					yield packet;
 				}
 				case RELEASE -> TrAbilityUsePacket.releaseHold(entityId, key);
 			};
 		}
 
+		private FriendlyByteBuf extraInputBuf = new FriendlyByteBuf(Unpooled.buffer());
 		@Override
 		public void handle(TrAbilityUsePacket payload, IPayloadContext context) {
 			Entity entity = ClientProxy.getEntityById(payload.entityId);
@@ -115,17 +121,18 @@ public class TrAbilityUsePacket implements CustomPacketPayload {
 					case PRESS_CLICK, PRESS_HOLD -> {
 						Ability ability = payload.abilityDecoded.getAbility(user, null);
 						ActionTarget aimTarget = payload.aimTargetOnClick.resolveEntityId(entity.level());
+						extraInputBuf.writeBytes(payload.extraInput);
 						AbilityInput.keyPress(payload.key, ability, 
-								user, aimTarget, payload.extraData, 
+								user, aimTarget, extraInputBuf, 
 								payload.inputType.inputMethod, payload.timeTookToResolve, 
 								BufferingState.clickOnly(), null);
+						extraInputBuf.clear();
 					}
 					case RELEASE -> {
 						AbilityInput.keyRelease(payload.key, user);
 					}
 				}
 			}
-			if (payload.extraData != null) payload.extraData.release();
 		}
 		
 	}

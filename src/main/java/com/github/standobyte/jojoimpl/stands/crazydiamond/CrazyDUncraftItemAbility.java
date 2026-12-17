@@ -52,11 +52,9 @@ public class CrazyDUncraftItemAbility extends StandEntityAbility {
 	}
 
 	@Override
-	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user, boolean isClientPlayer) {
-		if (isClientPlayer) {
-			ContainerSlotInput hoveredItem = ContainerSlotInput.cl_HoveredSlot();
-			NetworkUtil.writeOptionally(hoveredItem, serverboundBuf, ContainerSlotInput.STREAM_CODEC);
-		}
+	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
+		ContainerSlotInput hoveredItem = ContainerSlotInput.cl_HoveredSlot();
+		NetworkUtil.writeOptionally(hoveredItem, serverboundBuf, ContainerSlotInput.STREAM_CODEC);
 	}
 	
 	@Override

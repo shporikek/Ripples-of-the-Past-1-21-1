@@ -69,12 +69,10 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user, boolean isClientPlayer) {
-		if (isClientPlayer) {
-			Stream<CrazyDBrokenFixableEntity> aimedAt = clGetAimedAtCached();
-			int[] ids = aimedAt.mapToInt(Entity::getId).toArray();
-			NetworkUtil.writeIntArray(serverboundBuf, ids);
-		}
+	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
+		Stream<CrazyDBrokenFixableEntity> aimedAt = clGetAimedAtCached();
+		int[] ids = aimedAt.mapToInt(Entity::getId).toArray();
+		NetworkUtil.writeIntArray(serverboundBuf, ids);
 	}
 	
 	@Override

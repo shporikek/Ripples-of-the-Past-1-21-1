@@ -553,7 +553,7 @@ public class EntityActionInstance implements HeldInput {
 
 	@ApiStatus.NonExtendable
 	public float getAnimPhaseRatio(float partialTick) {
-		if (curPhaseLength == 0) throw new IllegalStateException();
+		if (curPhaseLength == 0) return 0;
 		float phaseTick = getAnimPhaseTick(partialTick);
 		float phaseLength = getAnimPhaseLength();
 		return phaseTick / phaseLength;
