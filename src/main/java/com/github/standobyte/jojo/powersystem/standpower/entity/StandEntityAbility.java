@@ -4,6 +4,7 @@ import java.util.function.Function;
 
 import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.powersystem.PowerClass;
+import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.EntityActionAbility;
@@ -24,6 +25,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 
+/**
+ * An ability that sets a "continuous action" (aka EntityActionInstance) to the player's Stand entity, 
+ * with a Stand animation, to be used for stuff like a Stand attack with a windup animation.
+ * If you just need to do a simple action when the player clicks the ability, use {@link Ability}. Please.
+ */
 public class StandEntityAbility extends EntityActionAbility {
 	public boolean noFinisherBarDecay = false;
 
@@ -55,7 +61,10 @@ public class StandEntityAbility extends EntityActionAbility {
 	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (level.isClientSide()) return null;
-		
+
+		HeldInput deprecated = deprecatedShit(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+
 		StandPower power = PowerClass.STAND.get(user); if (power == null) return null;
 		StandEntity standEntity = power.getSummonedStandEntity(); if (standEntity == null) return null;
 		return setOrBufferAction(level, user, standEntity, 

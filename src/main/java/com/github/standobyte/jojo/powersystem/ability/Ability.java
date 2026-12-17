@@ -36,6 +36,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
+/**
+ * Base ability class that does something when the player clicks it in their control scheme.
+ */
 public class Ability {
 	public final AbilityType<?> abilityType;
 	public final AbilityId abilityId;
@@ -310,7 +313,8 @@ public class Ability {
 
 	
 	/**
-	 * Is called in {@link com.github.standobyte.jojo.powersystem.ability.input.AbilityInput}
+	 * Is called in {@link com.github.standobyte.jojo.powersystem.ability.input.AbilityInput}.
+	 * In most cases you do not have to override this yourself.
 	 */
 	@ApiStatus.OverrideOnly
 	@Nullable
@@ -318,9 +322,7 @@ public class Ability {
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		bufferingState.isActionSuccess = true;
 		
-		HeldInput deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
-		if (deprecated != null) return deprecated;
-		deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime);
+		HeldInput deprecated = deprecatedShit(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
 		if (deprecated != null) return deprecated;
 
 		onClick(level, user, extraClientInput);
@@ -328,17 +330,26 @@ public class Ability {
 		return null;
 	}
 	
-	/** @deprecated Override the method above instead. */
-	@Deprecated()
+	/** @deprecated If you need to, override the method above instead. */
+	@Deprecated
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		return null;
 	}
 
-	/** @deprecated Override the method above instead. */
-	@Deprecated()
+	/** @deprecated If you need to, override the method above instead. */
+	@Deprecated
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime) {
+		return null;
+	}
+
+	protected HeldInput deprecatedShit(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
+		HeldInput deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+		deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime);
+		if (deprecated != null) return deprecated;
 		return null;
 	}
 	

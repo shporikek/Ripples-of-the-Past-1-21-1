@@ -29,6 +29,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 
+/**
+ * An ability that sets a "continuous action" (aka EntityActionInstance) to the player, 
+ * to be used when an action needs a player animation, for example an attack with a windup animation.
+ * If you just need to do a simple action when the player clicks the ability, use {@link Ability}. Please.
+ */
 public class EntityActionAbility extends Ability implements EntityActionType {
 	protected Function<EntityActionType, ? extends EntityActionInstance> createActionObj;
 	protected ActionAnimIdentifier anim;
@@ -67,6 +72,10 @@ public class EntityActionAbility extends Ability implements EntityActionType {
 	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (level.isClientSide()) return null;
+
+		HeldInput deprecated = deprecatedShit(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+
 		return setOrBufferAction(level, user, user, 
 				aimTarget, extraClientInput, 
 				inputMethod, clickHoldResolveTime, bufferingState);
