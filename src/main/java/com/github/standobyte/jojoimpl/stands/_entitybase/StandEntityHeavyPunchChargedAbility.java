@@ -23,7 +23,7 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromU
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormulas;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
-import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.HeavyPunchExplosion;
@@ -131,7 +131,7 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 						ClipContext.Block.COLLIDER, 
 						ClipContext.Fluid.NONE, 
 						UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
-						TryAsStandIfEmpty.TRUE));
+						TryGetEntityWithStandIfEmpty.TRUE));
 			}
 		}
 		
@@ -159,8 +159,9 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 					
 					standPower.consumeStamina(100);
 					stand.consumeFinisherMeter(1.0001f);
-					
-					if (!target.isEmpty(level)) {
+
+					Entity targetEntity = target.getEntity();
+					if (targetEntity != null && targetEntity.isAlive()) {
 						clientAimTarget = target;
 					}
 					setAndSyncStandRotationTarget(target);

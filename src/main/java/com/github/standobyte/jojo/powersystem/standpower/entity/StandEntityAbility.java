@@ -16,7 +16,7 @@ import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
-import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -47,7 +47,7 @@ public class StandEntityAbility extends EntityActionAbility {
 				ClipContext.Block.COLLIDER, 
 				ClipContext.Fluid.NONE, 
 				UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
-				TryAsStandIfEmpty.TRUE);
+				TryGetEntityWithStandIfEmpty.TRUE);
 	}
 	
 	

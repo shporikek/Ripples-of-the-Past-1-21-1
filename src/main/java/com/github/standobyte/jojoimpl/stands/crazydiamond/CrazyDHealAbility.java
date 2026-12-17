@@ -35,7 +35,7 @@ import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
-import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions.MathUtil;
@@ -76,7 +76,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				ClipContext.Block.COLLIDER, 
 				ClipContext.Fluid.NONE, 
 				UseStandPrecision.TRUE,
-				TryAsStandIfEmpty.FALSE);
+				TryGetEntityWithStandIfEmpty.FALSE);
 		return target;
 	}
 	

@@ -30,10 +30,12 @@ public class AimOptions {
 	public enum UseStandPrecision {
 		TRUE,
 		FALSE,
+		/** In case you want to target a block with a move that can target both entities and blocks (e.g. stand punches/grabs) */
 		IF_NOT_HOVERING_BLOCK_TARGET
 	}
 
-	public enum TryAsStandIfEmpty {
+	public enum TryGetEntityWithStandIfEmpty {
+		/** Gives a bit more range */
 		TRUE,
 		FALSE
 	}

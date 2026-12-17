@@ -13,7 +13,7 @@ import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.subsystems.target.ActionTargetAim;
 import com.github.standobyte.jojo.subsystems.target.AimOptions;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
-import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil;
 import com.github.standobyte.jojo.util.functions.AttributeUtil;
@@ -49,7 +49,7 @@ public class ClientsideAim {
 			ClipContext.Block.values(), 
 			ClipContext.Fluid.values(), 
 			UseStandPrecision.values(), 
-			TryAsStandIfEmpty.values());
+			TryGetEntityWithStandIfEmpty.values());
 	protected static final int CACHE_SIZE = OPTION_PERMUTATIONS.count + 1;
 	protected static ActionTarget[] cache = new ActionTarget[CACHE_SIZE];
 	protected static float partialTick;
@@ -70,16 +70,16 @@ public class ClientsideAim {
 			ClipContext.Block blockPick, 
 			ClipContext.Fluid fluidPick, 
 			UseStandPrecision useStandPrecision,
-			TryAsStandIfEmpty tryAsStandIfEmpty) {
+			TryGetEntityWithStandIfEmpty tryGetEntityWithStandIfEmpty) {
 		int cacheIndex = OPTION_PERMUTATIONS.getIndex(
 				entityPick,
 				blockPick,
 				fluidPick,
 				useStandPrecision,
-				tryAsStandIfEmpty);
+				tryGetEntityWithStandIfEmpty);
 		ActionTarget target = cache[cacheIndex];
 		if (target == null) {
-			target = doAim(entityPick, blockPick, fluidPick, useStandPrecision, tryAsStandIfEmpty);
+			target = doAim(entityPick, blockPick, fluidPick, useStandPrecision, tryGetEntityWithStandIfEmpty);
 			cache[cacheIndex] = target;
 		}
 		return target;
@@ -90,7 +90,7 @@ public class ClientsideAim {
 			ClipContext.Block blockPick, 
 			ClipContext.Fluid fluidPick, 
 			UseStandPrecision useStandPrecision,
-			TryAsStandIfEmpty tryAsStandIfEmpty) {
+			TryGetEntityWithStandIfEmpty tryGetEntityWithStandIfEmpty) {
 		Minecraft mc = Minecraft.getInstance();
 		LivingEntity player = mc.player;
 		if (mc.level == null || player == null) {
@@ -115,7 +115,7 @@ public class ClientsideAim {
 				cameraEntity, 
 				standPrecision, useStandPrecision == UseStandPrecision.TRUE);
 		
-		boolean retryAsStand = tryAsStandIfEmpty == TryAsStandIfEmpty.TRUE && (
+		boolean retryAsStand = tryGetEntityWithStandIfEmpty == TryGetEntityWithStandIfEmpty.TRUE && (
 				target.getType() == TargetType.EMPTY
 				|| target.getType() != TargetType.ENTITY && useStandPrecision == UseStandPrecision.TRUE);
 		if (retryAsStand) {
@@ -127,12 +127,15 @@ public class ClientsideAim {
 						Mth.clamp(partialTick, standEntity.yRotO, standEntity.getYRot()));
 				double standBlockMaxRange = AttributeUtil.ifLivingGetValueOrDefault(standEntity, Attributes.BLOCK_INTERACTION_RANGE);
 				double standEntityMaxRange = AttributeUtil.ifLivingGetValueOrDefault(standEntity, Attributes.ENTITY_INTERACTION_RANGE);
-				target = HitResultUtil.clip(standLookPos, standLookVec, 
+				ActionTarget standTarget = HitResultUtil.clip(standLookPos, standLookVec, 
 						standBlockMaxRange, standEntityMaxRange, 
 						mc.level, entity -> entityPick.canAimAt(player, entity), 
 						blockPick, fluidPick, 
 						standEntity, 
 						standPrecision, useStandPrecision == UseStandPrecision.TRUE);
+				if (standTarget.getType() == TargetType.ENTITY) {
+					target = standTarget;
+				}
 			}
 		}
 		
@@ -202,7 +205,7 @@ public class ClientsideAim {
 					ClipContext.Block.COLLIDER, 
 					ClipContext.Fluid.NONE, 
 					UseStandPrecision.FALSE,
-					TryAsStandIfEmpty.FALSE);
+					TryGetEntityWithStandIfEmpty.FALSE);
 		}
 
 		if (playerAim != null) {
@@ -221,7 +224,7 @@ public class ClientsideAim {
 					ClipContext.Block.COLLIDER, 
 					ClipContext.Fluid.NONE, 
 					UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
-					TryAsStandIfEmpty.FALSE);
+					TryGetEntityWithStandIfEmpty.FALSE);
 			standAim.setTarget(standIdleTarget);
 		}
 	}

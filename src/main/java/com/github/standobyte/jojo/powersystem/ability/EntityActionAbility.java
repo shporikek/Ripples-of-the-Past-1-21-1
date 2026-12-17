@@ -21,7 +21,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.netcode.SyncType;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
-import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -60,7 +60,7 @@ public class EntityActionAbility extends Ability implements EntityActionType {
 				ClipContext.Block.COLLIDER, 
 				ClipContext.Fluid.NONE, 
 				UseStandPrecision.FALSE,
-				TryAsStandIfEmpty.FALSE);
+				TryGetEntityWithStandIfEmpty.FALSE);
 	}
 	
 	@Override

@@ -207,8 +207,9 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 
 					standPower.consumeStamina(50);
 					stand.consumeFinisherMeter(1.0001f);
-					
-					if (!target.isEmpty(level)) {
+
+					Entity targetEntity = target.getEntity();
+					if (targetEntity != null && targetEntity.isAlive()) {
 						clientAimTarget = target;
 					}
 					setAndSyncStandRotationTarget(target);

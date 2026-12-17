@@ -27,7 +27,7 @@ import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracking;
 import com.github.standobyte.jojo.subsystems.itemtracking.OriginalItemPosComponent;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
-import com.github.standobyte.jojo.subsystems.target.AimOptions.TryAsStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
 import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil;
 import com.github.standobyte.jojo.util.functions.ItemUtil;
@@ -70,7 +70,7 @@ public class StandEntityGrabAbility extends StandEntityAbility {
 				ClipContext.Block.COLLIDER, 
 				ClipContext.Fluid.NONE, 
 				UseStandPrecision.IF_NOT_HOVERING_BLOCK_TARGET,
-				TryAsStandIfEmpty.TRUE);
+				TryGetEntityWithStandIfEmpty.TRUE);
 	}
 	
 

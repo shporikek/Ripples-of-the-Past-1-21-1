@@ -153,7 +153,8 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 					stand.addFinisherMeter(0.2f);
 					standPower.consumeStamina(10);
 					
-					if (!target.isEmpty(level)) {
+					Entity targetEntity = target.getEntity();
+					if (targetEntity != null && targetEntity.isAlive()) {
 						clientAimTarget = target; // saves it for the combo
 					}
 					setAndSyncStandRotationTarget(target);
