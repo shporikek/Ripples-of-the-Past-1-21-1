@@ -7,6 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.util.functions.ClientUtil;
 import com.github.standobyte.jojo.network.c2s.ClAimTargetPacket;
+import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
@@ -65,6 +66,13 @@ public class ClientsideAim {
 		return target;
 	}
 
+	/**
+	 * Is used in overrides of {@link Ability#cl_aim()}, which retrieves aim target for each specific ability
+	 * (which is then sent to server, or can also be used to replace it with a variation, or change name/icon).
+	 * You don't have to use this particular method, and can just use {@link HitResultUtil} directly, or make any aiming function you want,
+	 * it's just that this one caches the result for this specific tick, 
+	 * so that multiple abilities that use the same arguments don't do the same aim calculations multiple times for the same result.
+	 */
 	public static ActionTarget getAim(
 			EntityPickContext entityPick, 
 			ClipContext.Block blockPick, 
