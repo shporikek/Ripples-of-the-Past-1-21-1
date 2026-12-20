@@ -1,15 +1,20 @@
 package com.github.standobyte.jojo.powersystem.ability.input;
 
-import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
+import javax.annotation.Nullable;
+
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState;
-import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInputState.HeldInputEntry;
+import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 
+import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,12 +22,12 @@ import net.minecraft.world.entity.LivingEntity;
 public class ActionInputBuffer {
 	protected BufferedInputEntry buffered;
 
-	public void bufferClickInput(AbilityId abilityToBuffer) {
-		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.CLICK);
+	public void bufferClickInput(AbilityId abilityToBuffer, ActionTarget aimTarget, ByteBuf extraInput) {
+		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.CLICK, aimTarget, NetworkUtil.copyArrayFromBuf(extraInput));
 	}
 
-	public HeldInput bufferHeldInput(AbilityId abilityToBuffer) {
-		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.HOLD);
+	public HeldInput bufferHeldInput(AbilityId abilityToBuffer, ActionTarget aimTarget, ByteBuf extraInput) {
+		this.buffered = new BufferedInputEntry(abilityToBuffer, InputMethod.HOLD, aimTarget, NetworkUtil.copyArrayFromBuf(extraInput));
 		return buffered;
 	}
 	
@@ -75,12 +80,17 @@ public class ActionInputBuffer {
 			AbilityId baseAbilityId = buffered.baseAbilityId;
 			Power<?> power = baseAbilityId.powerClass().get(user);
 			if (power != null && power.hasPower() && baseAbilityId.powerTypeId().equals(power.getPowerType().getId())) {
-				AvailableAbilities abilities = power.updateAvailableMoves();
-				Ability ability = abilities.inMovesetAndCanBeUsed.get(baseAbilityId.nameInMoveset());
-				if (ability != null) {
+				AvailableAbilities abilities = power.getAvailableMovesHandler();
+				AbilityConditionCheck abilityContainer = abilities.serverSideAbilityCheck(
+						power, baseAbilityId.nameInMoveset(), buffered.aimTarget);
+				if (abilityContainer != null && abilityContainer.conditionCheck.positive()) {
+					Ability ability = abilityContainer.ability;
 					BufferingState bufferingState = BufferingState.buffered();
-					ability.writeExtraInput(inputBuf, user, false);
-					HeldInput newAction = ability.onKeyPress(user.level(), user, inputBuf, 
+					byte[] extraInput = buffered.extraInput;
+					if (extraInput != null) {
+						inputBuf.writeBytes(extraInput);
+					}
+					HeldInput newAction = ability.onKeyPress(user.level(), user, abilityContainer.aimTarget, inputBuf, 
 							buffered.inputMethod, 0, bufferingState);
 					inputBuf.clear();
 					if (bufferingState.isActionSuccess) {
@@ -88,6 +98,7 @@ public class ActionInputBuffer {
 							if (heldKeyAction.action == buffered) {
 								// Update the held key callback, to be able to stop the new action when the key is released by the player
 								heldKeyAction.action = newAction;
+								heldKeyAction.syncToPlayerPowerUser(user);
 								break;
 							}
 						}
@@ -102,12 +113,13 @@ public class ActionInputBuffer {
 	}
 	
 	public static ActionInputBuffer get(LivingEntity user) {
-		EntityActionInputState inputState = user.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+		EntityActionInputState inputState = EntityActionInputState.get(user);
 		return inputState != null ? inputState.inputBuffer : null;
 	}
 
 
-	public static record BufferedInputEntry(AbilityId baseAbilityId, InputMethod inputMethod) implements HeldInput {
+	public static record BufferedInputEntry(AbilityId baseAbilityId, InputMethod inputMethod, 
+			ActionTarget aimTarget, @Nullable byte[] extraInput) implements HeldInput {
 
 		@Override
 		public void onKeyRelease(LivingEntity user) {
@@ -117,7 +129,7 @@ public class ActionInputBuffer {
 			// Remove itself from the input buffer, if the key was released before the queued action could start
 
 			if (inputMethod == InputMethod.HOLD) {
-				EntityActionInputState inputState = user.getData(ModDataAttachmentTypes.ENTITY_ABILITY_INPUT.get());
+				EntityActionInputState inputState = EntityActionInputState.get(user);
 				if (inputState != null) {
 					if (inputState.inputBuffer.buffered == this) {
 						inputState.inputBuffer.buffered = null;

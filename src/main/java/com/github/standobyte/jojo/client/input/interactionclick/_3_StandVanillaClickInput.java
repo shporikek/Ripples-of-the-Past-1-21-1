@@ -129,7 +129,7 @@ public class _3_StandVanillaClickInput {
 								inputState.setFlag(AbilityInputState.IS_ACTIVE, false);
 								inputState.setFlag(AbilityInputState.VISIBLE_WHEN_INACTIVE, false);
 							}
-							ability.clientInputState = inputState._value;
+							ability.setClientInputState(inputState._value);
 						}
 					}
 				}

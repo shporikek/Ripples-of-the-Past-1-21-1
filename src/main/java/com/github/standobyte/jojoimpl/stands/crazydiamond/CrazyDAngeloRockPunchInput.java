@@ -8,9 +8,11 @@ import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.StandEntityHeavyPunch;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -25,7 +27,7 @@ public class CrazyDAngeloRockPunchInput extends Ability {
 	}
 	
 	@Override
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
 		LivingEntity user = context.getUser();
 		if (user == null || !RotpConfig.canStandBreakBlocks(user)) return null;
 		
@@ -50,7 +52,7 @@ public class CrazyDAngeloRockPunchInput extends Ability {
 	}
 	
 	@Override
-	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {
 		if (!level.isClientSide()) {
 			StandPower standPower = StandPower.get(user);				if (standPower == null) return;
 			StandEntity stand = standPower.getSummonedStandEntity();	if (stand == null) return;

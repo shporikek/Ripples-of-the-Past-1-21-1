@@ -37,6 +37,7 @@ import com.github.standobyte.jojo.subsystems.entity_externalcontainer._stand.Sta
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.ClientEntityController;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.ActionTargetAim;
 import com.github.standobyte.jojo.util.functions.AttributeUtil;
 import com.github.standobyte.jojo.util.functions.BitwiseFlagUtil;
 import com.github.standobyte.jojo.util.functions.DamageUtil;
@@ -404,6 +405,8 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 	}
 	
 	public boolean lookAtCurTarget(PrevRotations rotO) {
+		if (LivingComponentGrab.getEntityGrabbedBy(this) != null) return false;
+		
 		ActionTarget lookTarget;
 		EntityActionInstance curAction = standAction.getAction();
 		boolean fullyRotateBody = curAction != null && LivingComponentGrab.getEntityGrabbedBy(this) == null;
@@ -412,13 +415,9 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 			if (lookTarget == null) {
 				lookTarget = ActionTarget.EMPTY;
 			}
-			else if (lookTarget.isEmpty(level())) {
-				curAction.standRotationTarget = null;
-				lookTarget = ActionTarget.EMPTY;
-			}
 		}
 		else {
-			ActionTarget crosshairTarget = standAction.entityAim.getTarget();
+			ActionTarget crosshairTarget = ActionTargetAim.getTargetFromClient(this).getTarget();
 			if (crosshairTarget.getEntity() instanceof LivingEntity) {
 				lookTarget = crosshairTarget;
 			}

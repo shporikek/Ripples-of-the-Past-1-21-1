@@ -41,6 +41,7 @@ import com.github.standobyte.jojo.network.s2c.EntityToggleTagsPacket;
 import com.github.standobyte.jojo.network.s2c.ItemBreakVisualsPacket;
 import com.github.standobyte.jojo.network.s2c.ModdedProjectileBreakPacket;
 import com.github.standobyte.jojo.network.s2c.PowerDataUnlockedSkillsPacket;
+import com.github.standobyte.jojo.network.s2c.SetActionAsHeldInputPacket;
 import com.github.standobyte.jojo.network.s2c.StandEntitySoundPacket;
 import com.github.standobyte.jojo.network.s2c.StandSkinSoundPacket;
 import com.github.standobyte.jojo.network.s2c.TrAbilityUsePacket;
@@ -127,6 +128,7 @@ public class PacketsRegister {
         registerPacket(registrar, PayloadRegistrar::playToClient, new ActivePowerPacket.Handler(JojoMod.resLoc("pwrmode")));
 		registerPacket(registrar, PayloadRegistrar::playToClient, new TrAbilityUsePacket.Handler(JojoMod.resLoc("abilityuse")));
 		registerPacket(registrar, PayloadRegistrar::playToClient, new TrEntityActionInstancePacket.Handler(JojoMod.resLoc("action")));
+		registerPacket(registrar, PayloadRegistrar::playToClient, new SetActionAsHeldInputPacket.Handler(JojoMod.resLoc("acthkey")));
 		registerPacket(registrar, PayloadRegistrar::playToClient, new TrActionSynchedDataPacket.Handler(JojoMod.resLoc("actiondata")));
 		registerPacket(registrar, PayloadRegistrar::playToClient, new TrEntityActionPhaseTimePacket.Handler(JojoMod.resLoc("actionphase")));
 		registerPacket(registrar, PayloadRegistrar::playToClient, new AbilityCooldownPacket.Handler(JojoMod.resLoc("abilitycd")));

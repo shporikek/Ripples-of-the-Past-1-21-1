@@ -14,7 +14,6 @@ import com.github.standobyte.jojo.client.input.AbilityInputState;
 import com.github.standobyte.jojo.client.input.InputHandler;
 import com.github.standobyte.jojo.client.input.InputHandler.CurInput;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlScheme;
-import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlsEntry;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbar;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbarSlot;
 import com.github.standobyte.jojo.client.standskin.StandSkin;
@@ -26,7 +25,6 @@ import com.github.standobyte.jojo.client.ui.utils.BlitFloat;
 import com.github.standobyte.jojo.client.ui.utils.tooltip.TooltipParams;
 import com.github.standobyte.jojo.client.util.functions.ClientUtil;
 import com.github.standobyte.jojo.core.JojoMod;
-import com.github.standobyte.jojo.powersystem.Moveset;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
@@ -158,6 +156,8 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 			fill = -fill;
 		}
 		
+		AbilityConditionCheck hoveredClickAbility = null;
+		AbilityConditionCheck hoveredHoldAbility = null;
 		for (int i = 0; i < n; i++) {
 			AbilityHotbarSlot slot = abilities.slots.get(i);
 			KeyModifier curModifier = InputHandler.getInstance().getCurModifier();
@@ -175,9 +175,14 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 			if (i == hoveredSlotIndex && !showAbility) { 
 				hoveredSlotIndex = -1;
 			}
-			boolean highlight = i == hoveredSlotIndex;
-			float alpha = highlight ? 0.5f : 0.25f;
-			if (highlight) {
+			boolean isHovered = i == hoveredSlotIndex;
+			if (isHovered) {
+				hoveredClickAbility = clickAbility;
+				hoveredHoldAbility = holdAbility;
+			}
+			
+			float alpha = isHovered ? 0.5f : 0.25f;
+			if (isHovered) {
 				pose.pushPose();
 				pose.translate(this.width / 2, this.height / 2, 0);
 				pose.scale(1.1f, 1.1f, 1);
@@ -187,7 +192,7 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 					x, y, width, height, 0, 
 					angle0, fill, ARGB.white(alpha));
 			angle0 += angleStep;
-			if (highlight) {
+			if (isHovered) {
 				pose.popPose();
 			}
 
@@ -201,7 +206,6 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 					renderSprite(singleAbility, guiGraphics, iconPos[0], iconPos[1]);
 				}
 			}
-			
 
 			if (showAbility) {
 				int numberKey = AbilityHotbarSlot.numberKey(slot.index);
@@ -225,15 +229,19 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 			}
 			
 			hoveredSlot = abilities.slots.get(hoveredSlotIndex);
-			KeyModifier curModifier = InputHandler.getInstance().getCurModifier();
 			for (InputMethod inputMethod : InputMethod.values()) {
-				AbilityControlsEntry abilityPath = hoveredSlot.getBinds()
-						.getFirst(curModifier, inputMethod);							if (abilityPath == null) continue;
-				Power<?> power = ClientPowerCache.getPower(abilityPath.powerClass());	if (power == null) continue;
-				Moveset moveset = power.getMoveset();									if (moveset == null) continue;
-				Ability ability = moveset.getAbility(abilityPath.abilityName());		if (ability == null) continue;
+				AbilityConditionCheck abilityWithCheckAndTarget = switch (inputMethod) {
+					case CLICK -> hoveredClickAbility;
+					case HOLD -> hoveredHoldAbility;
+				};
+				if (abilityWithCheckAndTarget == null) continue;
 				
-				abilityNames.add(ability.getNameWithContext(power).copy().withStyle(ChatFormatting.BLACK));
+				Ability ability = abilityWithCheckAndTarget.ability;
+				PowerClass<?> powerClass = ability.getAbilityId().powerClass();
+				Power<?> power = ClientPowerCache.getPower(powerClass);
+				if (power == null) continue;
+				
+				abilityNames.add(ability.getNameWithContext(power, abilityWithCheckAndTarget).copy().withStyle(ChatFormatting.BLACK));
 			}
 		}
 		else {
@@ -248,9 +256,9 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 	public void renderSprite(@Nonnull AbilityConditionCheck _ability, GuiGraphics guiGraphics, int centerX, int centerY) {
 		Ability ability = _ability.ability;
 		Power<?> context = ClientPowerCache.getPower(ability.getAbilityId().powerClass());
-		TextureAtlasSprite abilitySprite = abilityIconSprites.getAbilityIconWithContext(ability, context, standSkin);
-		ability.renderAbilityIcon(context, guiGraphics, abilitySprite, 
-				centerX - 8, centerY - 8, BlitFloat.NO_TINT);
+		TextureAtlasSprite abilitySprite = abilityIconSprites.getAbilityIconWithContext(_ability, context, standSkin);
+		ability.renderAbilityIcon(context, _ability, 
+				guiGraphics, abilitySprite, centerX - 8, centerY - 8, BlitFloat.NO_TINT);
 	}
 
 	protected int hoveredSlotIndex;

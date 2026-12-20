@@ -17,6 +17,7 @@ import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier.ActionAnimIdHandsided;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
@@ -299,19 +300,19 @@ public class CrazyDBlockBulletAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public String getSpriteName(Power<?> context) {
+	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
 		if (isHoming(context.getUser(), PowerClass.STAND.cast(context))) {
 			return homingSpriteName;
 		}
-		return super.getSpriteName(context);
+		return super.getSpriteName(context, moreContext);
 	}
 
 	@Override
-	public Component getNameWithContext(Power<?> context) {
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
 		if (isHoming(context.getUser(), PowerClass.STAND.cast(context))) {
 			return StandSkinComponent.translatable(context, homingTlKey);
 		}
-		return super.getNameWithContext(context);
+		return super.getNameWithContext(context, moreContext);
 	}
 
 

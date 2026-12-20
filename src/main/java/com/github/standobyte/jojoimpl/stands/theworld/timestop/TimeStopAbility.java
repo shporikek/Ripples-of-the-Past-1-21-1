@@ -20,6 +20,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.EntityActionAbility;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
@@ -30,6 +31,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -62,7 +64,7 @@ public class TimeStopAbility extends EntityActionAbility {
 	}
 	
 	@Override
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (!level.isClientSide()) {
 			StandPower standPower = StandPower.get(user);
@@ -73,7 +75,7 @@ public class TimeStopAbility extends EntityActionAbility {
 			}
 			else {
 				// set the action with the windup (EntityActionAbility logic)
-				return super.onKeyPress(level, user, extraClientInput, 
+				return super.onKeyPress(level, user, aimTarget, extraClientInput, 
 						inputMethod, clickHoldResolveTime, bufferingState);
 			}
 		}
@@ -215,7 +217,7 @@ public class TimeStopAbility extends EntityActionAbility {
 	}
 
 	@Override
-	public Component getNameWithContext(Power<?> context) {
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
 		int durationTicks = getDuration(context.getUser());
 		return StandSkinComponent.translatable(context, withDurationTlKey, 
 				String.format("%.2f", (float) durationTicks / 20F));

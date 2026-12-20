@@ -26,7 +26,7 @@ public class StandAimMarker extends MarkerRenderer {
 
 	@Override
 	protected boolean shouldRender() {
-		if (!JojoMod.config.getClient().standAimMarker.getAsBoolean() || mc.player == null) return false;
+		if (!JojoMod.config.getClient().standAimMarker.getAsBoolean() || mc.player == null || ClientsideAim.standAim == null) return false;
 		StandPower standPower = ClientPowerCache.getPower(PowerClass.STAND);
 		return standPower != null && standPower.getSummonedStandEntity() != null;
 	}

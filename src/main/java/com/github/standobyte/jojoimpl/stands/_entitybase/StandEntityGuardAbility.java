@@ -44,6 +44,7 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbili
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormulas;
 import com.github.standobyte.jojo.powersystem.standpower.type.StandType;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 
@@ -77,7 +78,7 @@ public class StandEntityGuardAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (!level.isClientSide()) {
 			StandPower standPower = StandPower.get(user);
@@ -101,8 +102,8 @@ public class StandEntityGuardAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public ConditionCheck checkConditions(AbilityUsageContext context) {
-		ConditionCheck check = super.checkConditions(context);
+	public ConditionCheck checkConditions(AbilityUsageContext context, ActionTarget aimTarget) {
+		ConditionCheck check = super.checkConditions(context, aimTarget);
 		if (check.positive() && isGuardActive(PowerClass.STAND.cast(context.power))) {
 			check = ConditionCheck.GREEN_HIGHLIGHT;
 		}

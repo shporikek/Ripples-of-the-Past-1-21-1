@@ -15,18 +15,59 @@ import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.finisher.StandFinisherCheck;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojoimpl.stands.theworld.timestop.TimeStopEffect;
 
 import net.minecraft.world.entity.LivingEntity;
 
 public class AvailableAbilities {
 	public final Map<String, AbilityConditionCheck> _inMoveset = new HashMap<>();
-	public final Map<String, Ability> inMovesetAndCanBeUsed = new HashMap<>();
 	public StandFinisherCheck standFinisherCheckLast = new StandFinisherCheck();
+	private final Collection<AbilityConditionCheck> __visibleIter = new ArrayList<>();
 	
 	public AvailableAbilities() {}
 	
-	public void update(Power<?> power, Moveset baseMoveset) {
+	public void clientSideUpdateAll(Power<?> power) {
+		updateAvailable(power, power.getMoveset());
+		
+		for (AbilityConditionCheck abilityContainer : _inMoveset.values()) {
+			Ability ability = abilityContainer.ability;
+			ActionTarget target = ability.cl_aim();
+			abilityContainer.setAimTarget(target);
+		}
+		
+		doAbilityVariationReplacement(power);
+		
+		AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(power.getUser()));
+		
+		Collection<AbilityConditionCheck> visibleIter = this.__visibleIter; // to avoid ConcurrentModificationException
+		visibleIter.clear();
+		visibleIter.addAll(_inMoveset.values());
+		
+		for (AbilityConditionCheck abilityContainer : visibleIter) {
+			Ability ability = abilityContainer.ability;
+			ability.onConditionCheck(ctxInstance, this, abilityContainer, true);
+		}
+	}
+	
+	public AbilityConditionCheck serverSideAbilityCheck(Power<?> power, String baseAbilityName, ActionTarget aimTarget) {
+		updateAvailable(power, power.getMoveset());
+		doAbilityVariationReplacement(power);
+		
+		AbilityConditionCheck abilityContainer = _inMoveset.get(baseAbilityName);
+		if (abilityContainer != null) {
+			Ability ability = abilityContainer.ability;
+			abilityContainer.setAimTarget(aimTarget);
+			LivingEntity user = power.getUser();
+			AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
+			ability.onConditionCheck(ctxInstance, this, abilityContainer, false);
+		}
+		return abilityContainer;
+	}
+	
+	
+	@ApiStatus.Internal
+	public void updateAvailable(Power<?> power, Moveset baseMoveset) {
 		_inMoveset.clear();
 		
 		// Filtering out the abilities that are currently available (unlocked / make sense in the context)
@@ -35,48 +76,26 @@ public class AvailableAbilities {
 		for (var baseAbilityEntry : abilities.entrySet()) {
 			Ability ability = baseAbilityEntry.getValue();
 			if (ability.isAbilityAvailable(power)) {
-				AbilityConditionCheck container = getContainerFor(ability);
-				container.clear();
-				_inMoveset.put(baseAbilityEntry.getKey(), container);
+				AbilityConditionCheck abilityContainer = getContainerFor(ability);
+				abilityContainer.clear();
+				_inMoveset.put(baseAbilityEntry.getKey(), abilityContainer);
 			}
-		}
-		
-		LivingEntity user = power.getUser();
-		AbilityUsageContext ctxInstance = new AbilityUsageContext(power, TimeStopEffect.getIsFrozenInTime(user));
-		
-		// Checking usage conditions on all of the abilities (this would make the ability gray out in the HUD if you currently can't use it for some reason)
-		
-		Collection<AbilityConditionCheck> visibleIter = this.__visibleIter; // to avoid ConcurrentModificationException
-		visibleIter.clear();
-		visibleIter.addAll(_inMoveset.values());
-		for (AbilityConditionCheck ability : visibleIter) {
-			ability.ability.onConditionCheck(ctxInstance, this, ability);
 		}
 		
 		// Finisher stuff to replace base attacks with finishers
 		
 		standFinisherCheckLast.update(power, baseMoveset, this);
-		
-		// Ability replacing with dynamic polymorphism
-		
+	}
+	
+	public void doAbilityVariationReplacement(Power<?> power) {
 		for (var abilityEntry : _inMoveset.entrySet()) {
 			AbilityConditionCheck abilityContainer = abilityEntry.getValue();
-			Ability contextVariation = abilityContainer.ability.replaceWithSubAbility(power, this);
+			Ability contextVariation = abilityContainer.ability.replaceWithSubAbility(power, abilityContainer, this);
 			if (contextVariation != null && contextVariation.isAbilityAvailable(power)) {
 				abilityEntry.setValue(getContainerFor(contextVariation));
 			}
 		}
-		
-		inMovesetAndCanBeUsed.clear();
-		for (var abilityEntry : _inMoveset.entrySet()) {
-			AbilityConditionCheck ability = abilityEntry.getValue();
-			if (ability.conditionCheck.positive()) {
-				inMovesetAndCanBeUsed.put(abilityEntry.getKey(), ability.ability);
-			}
-		}
 	}
-	private final Collection<AbilityConditionCheck> __visibleIter = new ArrayList<>();
-	
 	
 	public void replaceOtherAbilityWith(Power<?> context, String baseAbilityName, Ability subAbility) {
 		if (subAbility.isAbilityAvailable(context)) {
@@ -88,7 +107,7 @@ public class AvailableAbilities {
 	public void setConditionCheck(String baseAbilityName, ConditionCheck check) {
 		AbilityConditionCheck container = _inMoveset.get(baseAbilityName);
 		if (container != null) {
-			container.conditionCheck = check;
+			container.setConditionCheck(check);
 		}
 	}
 	
@@ -131,6 +150,7 @@ public class AvailableAbilities {
 	@ApiStatus.Internal
 	public static class AbilityConditionCheck {
 		public Ability ability;
+		public ActionTarget aimTarget;
 		public ConditionCheck conditionCheck;
 		public int clientInputState;
 		
@@ -139,7 +159,20 @@ public class AvailableAbilities {
 			this.conditionCheck = ConditionCheck.POSITIVE;
 		}
 		
+		public void setAimTarget(ActionTarget aimTarget) {
+			this.aimTarget = aimTarget;
+		}
+		
+		public void setClientInputState(int clientInputState) {
+			this.clientInputState = clientInputState;
+		}
+		
+		public void setConditionCheck(ConditionCheck conditionCheck) {
+			this.conditionCheck = conditionCheck;
+		}
+		
 		private void clear() {
+			this.aimTarget = ActionTarget.EMPTY;
 			this.conditionCheck = ConditionCheck.POSITIVE;
 		}
 	}

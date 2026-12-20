@@ -27,6 +27,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class HitResultUtil {
 
+	public static ActionTarget clipEntityLook(LivingEntity aiming, Predicate<Entity> entityFilter) {
+		return HitResultUtil.clip(aiming.getEyePosition(), aiming.getLookAngle(), 
+				AttributeUtil.getValueOrDefault(aiming, Attributes.BLOCK_INTERACTION_RANGE), 
+				AttributeUtil.getValueOrDefault(aiming, Attributes.ENTITY_INTERACTION_RANGE), 
+				aiming.level(), entityFilter, 
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 
+				aiming, 0, false);
+	}
+
+	@Deprecated
 	public static ActionTarget clipEntityLook(LivingEntity aiming, Predicate<Entity> entityFilter, double standPrecision) {
 		return HitResultUtil.clip(aiming.getEyePosition(), aiming.getLookAngle(), 
 				AttributeUtil.getValueOrDefault(aiming, Attributes.BLOCK_INTERACTION_RANGE), 
@@ -45,14 +55,27 @@ public class HitResultUtil {
 				blockMaxRange, entityMaxRange, 
 				level, entityFilter, 
 				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 
-				aiming, standPrecision);
+				aiming, standPrecision, false);
+	}
+	
+	@Deprecated
+	public static ActionTarget clip(Vec3 startingPos, Vec3 directionVec, 
+			double blockMaxRange, double entityMaxRange, 
+			Level level, Predicate<Entity> entityFilter, 
+			ClipContext.Block blockClipMode, ClipContext.Fluid fluidClipMode, 
+			@Nullable Entity aiming, double standPrecision) {
+		return clip(startingPos, directionVec, 
+				blockMaxRange, entityMaxRange, 
+				level, entityFilter, 
+				blockClipMode, fluidClipMode, 
+				aiming, standPrecision, false);
 	}
 
 	public static ActionTarget clip(Vec3 startingPos, Vec3 directionVec, 
 			double blockMaxRange, double entityMaxRange, 
 			Level level, Predicate<Entity> entityFilter, 
 			ClipContext.Block blockClipMode, ClipContext.Fluid fluidClipMode, 
-			@Nullable Entity aiming, double standPrecision) {
+			@Nullable Entity aiming, double standPrecision, boolean useStandPrecisionIfTargetIsBlock) {
 		CollisionContext entityCtx = aiming != null ? CollisionContext.of(aiming) : CollisionContext.empty();
 
 		double maxRange = Math.max(blockMaxRange, entityMaxRange);
@@ -71,6 +94,9 @@ public class HitResultUtil {
 			blockHitAABB = new AABB(blockHitResult.getBlockPos());
 			Vec3 blockClipPos = blockHitAABB.clip(startingPos, endPosBlocks).orElse(blockHitResult.getLocation());
 			maxRange = Math.min(maxRange, Math.sqrt(blockClipPos.distanceToSqr(startingPos)));
+			if (!useStandPrecisionIfTargetIsBlock) {
+				standPrecision = 0;
+			}
 		}
 
 

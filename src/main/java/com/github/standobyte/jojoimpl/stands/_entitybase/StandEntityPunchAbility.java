@@ -18,6 +18,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.AbilityUsageGroup;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
@@ -32,9 +33,6 @@ import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker;
 import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker.BlockBreakResult;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
-import com.github.standobyte.jojo.subsystems.target.ActionTargetAim;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil;
 import com.github.standobyte.jojo.util.OOPMoment;
 import com.github.standobyte.jojo.util.functions.FriendlyFireCheck;
@@ -62,7 +60,7 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
 		StandPower standPower = PowerClass.STAND.cast(context);
 		
 		if (standPower != null) {
@@ -77,7 +75,7 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 		Ability punch = getComboPunch(standPower);
 		if (punch != null) return punch;
 		
-		return super.replaceWithSubAbility(context, abilities);
+		return super.replaceWithSubAbility(context, moreContext, abilities);
 	}
 	
 	
@@ -102,8 +100,9 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 		public void onActionSet(EntityActionInstance prevAction) {
 			playedStandCrySound = prevAction != null;
 			setStandOffset(0, 2, StandOffsetFromUser.Rotations.HEAD_XY, false);
-			keepStandAimedAtTarget();
-			aimAs = AimingEntity.STAND;
+			if (!isGrabVariation()) {
+				transferTargetFromPreviousPunch(prevAction);
+			}
 		}
 		
 		@Override
@@ -136,8 +135,8 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 		public void actionPerformStart() {
 			Level level = level();
 			if (performer instanceof StandEntity stand) {
-				ActionTarget target = getPunchTarget(stand);
 				if (!level.isClientSide()) {
+					ActionTarget target = getPunchTarget(stand);
 					StandPower standPower = StandPower.get(getPowerUser());
 					
 					if (playHitSound(target, level)) {
@@ -153,20 +152,12 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 
 					stand.addFinisherMeter(0.2f);
 					standPower.consumeStamina(10);
-				}
-				/*
-				 *  During the punch, the Stand entity keeps rotating towards the target (keepStandAimedAtTarget()).
-				 *  Additionally, when we set aimAs == AimingEntity.STAND, 
-				 *  effectively this makes the Stand locked on the target entity after the punch,
-				 *  because the Stand keeps aiming at *its* direction rather than the player's.
-				 *  Here, if the Stand does not hit an entity, we reset this field to AimingEntity.CAMERA_ENTITY, 
-				 *  resetting the aim back to the default.
-				 */
-				if (target.getType() == TargetType.ENTITY) {
-					standRotationTarget = target;
-				}
-				else {
-					aimAs = AimingEntity.CAMERA_ENTITY;
+					
+					Entity targetEntity = target.getEntity();
+					if (targetEntity != null && targetEntity.isAlive()) {
+						clientAimTarget = target; // saves it for the combo
+					}
+					setAndSyncStandRotationTarget(target);
 				}
 			}
 		}
@@ -242,7 +233,7 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 			if (isGrabVariation()) {
 				return new ActionTarget(LivingComponentGrab.getEntityGrabbedBy(stand));
 			}
-			return StandEntityPunchAbility.getStandTargetForPunch(stand);
+			return StandEntityPunchAbility.getStandTargetForPunch(stand, this);
 		}
 		
 		
@@ -254,32 +245,33 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 	}
 	
 	
+	@Deprecated
 	public static ActionTarget getStandTargetForPunch(StandEntity stand) {
-		ActionTargetAim aimFromClient = LivingComponentAction.getAim(stand);
-		if (aimFromClient != null) {
-			ActionTarget target = aimFromClient.getTarget();
-			if (!target.isEmpty(stand.level())) {
-				return target;
-			}
+		return aimAtTargetInFront(stand);
+	}
+	
+	public static ActionTarget getStandTargetForPunch(StandEntity stand, EntityActionInstance punch) {
+		ActionTarget aimTarget = punch.clientAimTarget;
+		if (punch.checkTargetIsInRange(aimTarget)) {
+			return aimTarget;
 		}
 		return aimAtTargetInFront(stand);
 	}
 	
 	public static ActionTarget aimAtTargetInFront(StandEntity stand) {
-		return HitResultUtil.clipEntityLook(stand, entity -> StandEntityPunchAbility.canStandHit(stand, entity), 0);
+		return HitResultUtil.clipEntityLook(stand, entity -> StandEntityPunchAbility.canStandHit(stand, entity));
 	}
-	
-	public static boolean canStandHit(StandEntity stand, Entity target) {
-		return canStandPick(stand, target) && FriendlyFireCheck.isAllowedToHurt(stand, target);
-	}
-	
+
 	// TODO make stand entities not pickable, add a separate OR predicate to CAN_BE_PICKED
+	public static boolean canStandHit(StandEntity stand, Entity target) {
+		return canStandPick(stand, target)
+				&& target.isAlive()
+				&& FriendlyFireCheck.isAllowedToHurt(stand, target);
+	}
+	
 	public static boolean canStandPick(StandEntity stand, Entity target) {
-		if (!_EntitySelector.CAN_BE_PICKED.test(target)) {
-			return false;
-		}
-		LivingEntity user = stand.getUser();
-		return !target.isPassengerOfSameVehicle(user);
+		return _EntitySelector.CAN_BE_PICKED.test(target)
+				&& !target.isPassengerOfSameVehicle(stand.getUser());
 	}
 	
 	public static boolean playHitSound(ActionTarget target, Level level) {

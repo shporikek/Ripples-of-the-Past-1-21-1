@@ -48,7 +48,7 @@ public abstract class BrokenArmsMeleeAttackMixin {
 	public void tickDelayedAttack(CallbackInfo ci) {
 		if (delayedAttackTimer > 0) {
 			if (--delayedAttackTimer == 0) {
-				ActionTarget target = HitResultUtil.clipEntityLook(mob, e -> e != mob, 0);
+				ActionTarget target = HitResultUtil.clipEntityLook(mob, e -> e != mob);
 				if (target.getType() == TargetType.ENTITY && target.getEntity() instanceof LivingEntity livingTarget) {
 					isDoingDelayedAttack = true;
 					checkAndPerformAttack(livingTarget);
