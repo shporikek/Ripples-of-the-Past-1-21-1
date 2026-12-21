@@ -12,6 +12,7 @@ import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEff
 import com.github.standobyte.jojo.entityattachment.syncheddata.SynchedDataExtended;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.init.power.ModStandAbilities;
+import com.github.standobyte.jojo.init.power.ModStands;
 import com.github.standobyte.jojo.network.s2c.EntityDirectPosNoLerpPacket;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.cooldown.AbilityCooldownTracker;
@@ -188,7 +189,23 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 	}
 	
 	public static boolean canEntitySeeInStoppedTime(LivingEntity entity) {
-		return true;
+		if (canEntityTickInStoppedTime(entity)) {
+			return true;
+		}
+		
+		LivingEntity standUser = StandUtil.getStandUser(entity);
+		StandPower standPower = StandPower.get(standUser);
+		if (standPower != null) {
+			ResourceLocation standId = standPower.getStandInstance()
+					.map(StandInstance::getStandId)
+					.orElse(null);
+			if (standId != null && (standId.equals(ModStands.THE_WORLD.getId()) 
+					|| standId.equals(ModStands.STAR_PLATINUM.getId()))) {
+				return true;
+			}
+		}
+		
+		return false;
 	}
 
 	public static final Codec<ChunkPos> FUCK_MY_LIFE = Codec.INT_STREAM.<ChunkPos>comapFlatMap(
