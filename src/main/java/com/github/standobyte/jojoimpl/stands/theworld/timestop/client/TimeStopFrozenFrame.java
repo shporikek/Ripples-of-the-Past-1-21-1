@@ -47,18 +47,16 @@ public class TimeStopFrozenFrame {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void onRenderGuiPost(RenderGuiEvent.Post event) {
 		if (!captured || frozenTarget == null || !isBlinded()) return;
 
-		Minecraft mc = Minecraft.getInstance();
-		int width = mc.getWindow().getGuiScaledWidth();
-		int height = mc.getWindow().getGuiScaledHeight();
+		float width = event.getGuiGraphics().guiWidth() + 2.0F;
+		float height = event.getGuiGraphics().guiHeight() + 2.0F;
 
 		RenderSystem.disableDepthTest();
 		RenderSystem.depthMask(false);
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
+		RenderSystem.disableBlend();
 
 		RenderSystem.setShader(GameRenderer::getPositionTexShader);
 		RenderSystem.setShaderTexture(0, frozenTarget.getColorTextureId());
@@ -66,12 +64,14 @@ public class TimeStopFrozenFrame {
 
 		Tesselator tesselator = Tesselator.getInstance();
 		BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		buffer.addVertex(0.0F, height, 0.0F).setUv(0.0F, 0.0F);
+		buffer.addVertex(-1.0F, height, 0.0F).setUv(0.0F, 0.0F);
 		buffer.addVertex(width, height, 0.0F).setUv(1.0F, 0.0F);
-		buffer.addVertex(width, 0.0F, 0.0F).setUv(1.0F, 1.0F);
-		buffer.addVertex(0.0F, 0.0F, 0.0F).setUv(0.0F, 1.0F);
+		buffer.addVertex(width, -1.0F, 0.0F).setUv(1.0F, 1.0F);
+		buffer.addVertex(-1.0F, -1.0F, 0.0F).setUv(0.0F, 1.0F);
 		BufferUploader.drawWithShader(buffer.buildOrThrow());
 
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
 	}
