@@ -19,7 +19,6 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -78,7 +77,6 @@ public class StandEntityGrabThrowAbility extends StandEntityAbility {
 							stand.getSoundSource(), 1, 1, stand, level));
 				}
 			}
-			aimAs = AimingEntity.STAND;
 		}
 		
 		@Override
@@ -113,7 +111,6 @@ public class StandEntityGrabThrowAbility extends StandEntityAbility {
 				StandPower standPower = StandPower.get(getPowerUser());
 				standPower.consumeStamina(50);
 			}
-			aimAs = AimingEntity.CAMERA_ENTITY;
 		}
 		
 		@Override

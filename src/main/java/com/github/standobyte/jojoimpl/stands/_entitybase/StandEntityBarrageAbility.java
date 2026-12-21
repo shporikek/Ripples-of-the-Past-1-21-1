@@ -19,6 +19,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.AbilityUsageGroup;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
@@ -34,7 +35,6 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormula
 import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions_network.StreamCodecs;
 
@@ -74,7 +74,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
 		StandPower standPower = PowerClass.STAND.cast(context);
 		if (standPower != null) {
 			StandEntity standEntity = standPower.getSummonedStandEntity();
@@ -85,7 +85,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 			}
 		}
 		
-		return super.replaceWithSubAbility(context, abilities);
+		return super.replaceWithSubAbility(context, moreContext, abilities);
 	}
 	
 	
@@ -115,7 +115,6 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		@Override
 		public void onActionSet(EntityActionInstance prevAction) {
 			setStandOffset(0, 1.5, StandOffsetFromUser.Rotations.HEAD_XY, true);
-			aimAs = AimingEntity.STAND;
 			Level level = performer.level();
 			if (performer instanceof StandEntity stand) {
 				if (level.isClientSide()) {

@@ -49,8 +49,7 @@ public class ClientPowerCache {
 			for (int i = 0; i < PowerClass.VALUES.length; i++) {
 				Power<?> power = powersCache[i];
 				if (power != null) {
-					availableAbilitiesCache[i] = power.updateAvailableMoves();
-					
+					availableAbilitiesCache[i] = getAbilitiesCheckAllConditions(power);
 					_3_StandVanillaClickInput.onMovesUpdate(power, availableAbilitiesCache[i]);
 				}
 			}
@@ -91,9 +90,15 @@ public class ClientPowerCache {
 		int i = powerClass.ordinal();
 		if (availableAbilitiesCache[i] == null && power != null) {
 			powersCache[i] = power;
-			availableAbilitiesCache[i] = power.updateAvailableMoves();
+			availableAbilitiesCache[i] = getAbilitiesCheckAllConditions(power);
 		}
 		return availableAbilitiesCache[i];
+	}
+	
+	public static AvailableAbilities getAbilitiesCheckAllConditions(Power<?> power) {
+		AvailableAbilities abilities = power.getAvailableMovesHandler();
+		abilities.clientSideUpdateAll(power);
+		return abilities;
 	}
 	
 	public static AvailableAbilities getAvailableAbilities(PowerClass<?> powerClass) { return getAvailableAbilities(powerClass, null); }

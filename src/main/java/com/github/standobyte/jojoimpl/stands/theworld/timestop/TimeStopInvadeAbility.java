@@ -9,6 +9,7 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
@@ -46,7 +47,7 @@ public class TimeStopInvadeAbility extends Ability {
 	}
 	
 	@Override
-	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {
 		// TODO a variation which stops as soon as the other time stop instances stop (Star Platinum asspull path)
 		if (!level.isClientSide()) {
 			StandPower standPower = StandPower.get(user);

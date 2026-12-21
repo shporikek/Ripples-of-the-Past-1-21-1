@@ -15,12 +15,14 @@ import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.AbilityUsageGroup;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.EntityComponentController;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.ClientEntityController;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.stand.ClientStandController;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -40,15 +42,17 @@ public class StandEntityManualControlToggle extends Ability {
 	}
 	
 	@Override
-	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user, boolean isClientPlayer) {
-		if (isClientPlayer) {
-			boolean shift = InputHandler.getInstance().isKeyHeld(InputConstants.KEY_LSHIFT);
-			serverboundBuf.writeBoolean(shift);
-		}
+	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
+		boolean shift = InputHandler.getInstance().isKeyHeld(InputConstants.KEY_LSHIFT);
+		writeShiftInput(serverboundBuf, shift);
+	}
+	
+	public static void writeShiftInput(FriendlyByteBuf inputBuf, boolean shift) {
+		inputBuf.writeBoolean(shift);
 	}
 	
 	@Override
-	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {
 		if (!level.isClientSide() || ClientProxy.getClientPlayer() == user) {
 			boolean shift = extraClientInput.readBoolean();
 			StandEntity stand = StandUtil.getSummonedStand(user);
@@ -96,7 +100,8 @@ public class StandEntityManualControlToggle extends Ability {
 	
 	
 	@Override
-	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+	public void renderAbilityIcon(Power<?> context, AbilityConditionCheck moreContext, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		StandPower standPower = PowerClass.STAND.cast(context);
 		if (standPower != null) {
 			ClientEntityController curControlledEntity = ClientEntityController.getInstance();

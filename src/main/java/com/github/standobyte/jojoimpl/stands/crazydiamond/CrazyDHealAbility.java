@@ -7,6 +7,7 @@ import org.spongepowered.include.com.google.common.base.Objects;
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.client.entityanim.LivingAnimState;
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstance;
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
@@ -17,12 +18,12 @@ import com.github.standobyte.jojo.init.ModParticles;
 import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.init.ModStatusEffects;
 import com.github.standobyte.jojo.mechanics.resolve.ResolveModeEffect;
+import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
-import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
@@ -30,9 +31,12 @@ import com.github.standobyte.jojo.powersystem.standpower.StandUtil.StandAndUserE
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
+import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.StatusEffectUtil;
@@ -51,6 +55,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -62,9 +67,17 @@ public class CrazyDHealAbility extends StandEntityAbility {
 		setButtonHoldPhase(ActionPhase.PERFORM);
 		setDefaultPhaseLength(ActionPhase.RECOVERY, StandEntityBarrageAbility.RECOVERY_LENGTH);
 		healSpeed = 1;
-		// TODO ! (CD heal) friendly fire
-		// TODO ! (CD heal) aim at dying entities
-//		friendlyFire = true;
+	}
+	
+	@Override
+	public ActionTarget cl_aim() {
+		ActionTarget target = ClientsideAim.getAim(
+				EntityPickContext.ANY_EXCEPT_PLAYER, 
+				ClipContext.Block.COLLIDER, 
+				ClipContext.Fluid.NONE, 
+				UseStandPrecision.TRUE,
+				TryGetEntityWithStandIfEmpty.FALSE);
+		return target;
 	}
 	
 	// TODO ! (CD heal) gray out the ability if you're not aiming at a correct target
@@ -96,11 +109,33 @@ public class CrazyDHealAbility extends StandEntityAbility {
 		public void actionTick() {
 			Level level = level();
 			StandEntity standEntity = performer instanceof StandEntity s ? s : null;
+			
+			if (level.isClientSide()) {
+				cl_updateClientAimTargetAndSendToServer(() -> {
+					ActionTarget target = standRotationTarget;
+					if (target == null || target.getType() == TargetType.EMPTY) {
+						target = ((Ability) ability).cl_aim();
+					}
+					return target;
+				});
+			}
+			
 			if (phase == ActionPhase.PERFORM) {
 				HealResult.Synched curHealing;
 				if (!level.isClientSide()) {
-					ActionTarget aimTarget = LivingComponentAction.getAim(performer).getTarget();
-					HealResult healResult = restoreTarget(aimTarget, standEntity);
+					ActionTarget healTarget;
+					LivingEntity grabbedEntity = LivingComponentGrab.getEntityGrabbedBy(performer);
+					if (grabbedEntity != null) {
+						healTarget = new ActionTarget(grabbedEntity);
+					}
+					else {
+						if (clientAimTarget == null || !checkTargetIsInRange(clientAimTarget)) {
+							clientAimTarget = ActionTarget.EMPTY;
+						}
+						healTarget = clientAimTarget;
+					}
+					
+					HealResult healResult = restoreTarget(healTarget, standEntity);
 					curHealing = healResult.synched;
 					if (healResult.hpForExp > 0) {
 						StandPower userPower = standEntity.getUserPower();
@@ -112,7 +147,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 					
 					BarrageVisuals barrageVisuals;
 					if (healResult.barrageVisuals) {
-						Vec3 targetPos = curHealing.restoringHealth && !aimTarget.isEmpty(level) ? aimTarget.getCenterPos() : null;
+						Vec3 targetPos = curHealing.restoringHealth && !healTarget.isEmpty(level) ? healTarget.getCenterPos() : null;
 						barrageVisuals = new BarrageVisuals(true, Optional.ofNullable(targetPos));
 					}
 					else {
@@ -218,7 +253,6 @@ public class CrazyDHealAbility extends StandEntityAbility {
 			if (!cur.target.equals(old.target)) {
 				if (cur.target.getType() == TargetType.ENTITY) {
 					standRotationTarget = cur.target;
-					aimAs = AimingEntity.STAND;
 					
 					Entity targetEntity = cur.target.getEntity();
 					LivingEntity user = getPowerUser();
@@ -228,7 +262,6 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				}
 				else {
 					standRotationTarget = ActionTarget.EMPTY;
-					aimAs = AimingEntity.CAMERA_ENTITY;
 				}
 			}
 			
@@ -294,11 +327,12 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				}
 				result.synched.stayAtTarget = true;
 			}
-			else if (targetEntity != null && targetEntity.isAlive() 
-					&& srvHealingTarget != null && srvHealingTarget.sameTarget(target)) {
-				result.barrageVisuals |= srvHealingTargetBarraging;
-				result.synched.stayAtTarget = true;
-			}
+			// I don't remember why I added this (staying at the target after you've healed it)
+//			else if (targetEntity != null && targetEntity.isAlive() 
+//					&& srvHealingTarget != null && srvHealingTarget.sameTarget(target)) {
+//				result.barrageVisuals |= srvHealingTargetBarraging;
+//				result.synched.stayAtTarget = true;
+//			}
 			else {
 				srvHealingTarget = null;
 				srvHealingTargetBarraging = false;

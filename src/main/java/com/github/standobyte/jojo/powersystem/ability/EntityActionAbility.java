@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.client.ui.hud_power.WindupIndicator;
 import com.github.standobyte.jojo.config.util.MolangValue;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
@@ -18,9 +19,14 @@ import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.powersystem.entityaction.netcode.SyncType;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.EntityPickContext;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.TryGetEntityWithStandIfEmpty;
+import com.github.standobyte.jojo.subsystems.target.AimOptions.UseStandPrecision;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 
 /**
@@ -52,24 +58,40 @@ public class EntityActionAbility extends Ability implements EntityActionType {
 		return createActionObj.apply(this);
 	}
 	
+	@Override
+	public ActionTarget cl_aim() {
+		return ClientsideAim.getAim(
+				EntityPickContext.PLAYER_CAN_HIT, 
+				ClipContext.Block.COLLIDER, 
+				ClipContext.Fluid.NONE, 
+				UseStandPrecision.FALSE,
+				TryGetEntityWithStandIfEmpty.FALSE);
+	}
 	
 	@Override
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (level.isClientSide()) return null;
-		return setOrBufferAction(level, user, user, inputMethod, extraClientInput, clickHoldResolveTime, bufferingState);
+
+		HeldInput deprecated = deprecatedShit(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+
+		return setOrBufferAction(level, user, user, 
+				aimTarget, extraClientInput, 
+				inputMethod, clickHoldResolveTime, bufferingState);
 	}
 	
 	@Nullable
 	public HeldInput setOrBufferAction(Level level, LivingEntity user, LivingEntity performer, 
-			InputMethod inputMethod, FriendlyByteBuf extraClientInput, 
-			float skipWindupTime, BufferingState bufferingState) {
+			ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float skipWindupTime, BufferingState bufferingState) {
 		if (user == null || inputMethod == null) return null;
 		EntityActionInstance action = initActionOnAbilityUse(level, user, performer, extraClientInput);
 		if (action == null) return null;
 		
 		LivingComponentAction actionComponent = LivingComponentAction.getComponent(performer);
-		boolean toBuffer = action.ability.shouldBufferInput(actionComponent);
+		@Nullable EntityActionInstance prevAction = actionComponent.getAction();
+		boolean toBuffer = action.ability.shouldBufferInput(prevAction);
 		
 		HeldInput actionOrQueue = null;
 		if (toBuffer) {
@@ -81,6 +103,7 @@ public class EntityActionAbility extends Ability implements EntityActionType {
 			if (skipWindupTime > 0) {
 				action.skipWindupTime(performer, skipWindupTime);
 			}
+			action.initAimTarget(aimTarget);
 			actionOrQueue = actionComponent.setAction(action, user, SyncType.TRACKING_AND_SELF);
 			bufferingState.setActionSuccess();
 		}

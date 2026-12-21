@@ -10,6 +10,7 @@ import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
+import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
@@ -18,6 +19,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -32,7 +34,7 @@ public class HierophantPuppetAbility extends StandEntityAbility {
 	
 	
 	@Override
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		if (!level.isClientSide()) {
 			StandPower power = PowerClass.STAND.get(user);
@@ -46,7 +48,7 @@ public class HierophantPuppetAbility extends StandEntityAbility {
 			}
 		}
 		
-		return super.onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		return super.onKeyPress(level, user, aimTarget, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
 	}
 	
 	
@@ -60,8 +62,7 @@ public class HierophantPuppetAbility extends StandEntityAbility {
 		
 		@Override
 		public void onActionSet(@Nullable EntityActionInstance prevAction) {
-			keepStandAimedAtTarget();
-			if (standRotationTarget != null && standRotationTarget.getEntity() instanceof LivingEntity targetLiving) {
+			if (clientAimTarget != null && clientAimTarget.getEntity() instanceof LivingEntity targetLiving) {
 				this.targetEntity = targetLiving;
 			}
 		}
@@ -101,19 +102,19 @@ public class HierophantPuppetAbility extends StandEntityAbility {
 	}
 	
 	@Override
-	public String getSpriteName(Power<?> context) {
+	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
 		if (hasPuppetUnderControl(PowerClass.STAND.cast(context))) {
 			return releaseSpriteName;
 		}
-		return super.getSpriteName(context);
+		return super.getSpriteName(context, moreContext);
 	}
 
 	@Override
-	public Component getNameWithContext(Power<?> context) {
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
 		if (hasPuppetUnderControl(PowerClass.STAND.cast(context))) {
 			return StandSkinComponent.translatable(context, releaseTlKey);
 		}
-		return super.getNameWithContext(context);
+		return super.getNameWithContext(context, moreContext);
 	}
 
 }

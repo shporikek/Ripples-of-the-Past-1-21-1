@@ -20,7 +20,6 @@ import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.subsystems.target.TargetHitPart;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
@@ -68,18 +67,13 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 	@Override
 	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {
 		if (success && target.getEntity() instanceof LivingEntity targetLiving) {
-			Entity aimingEntity = action.getAimingEntity(AimingEntity.CAMERA_ENTITY);
-			TargetHitPart targetBodyPart = TargetHitPart.getHitPart(aimingEntity, targetLiving);
-			if (targetBodyPart != null) {
-				synchedData.set(HIT_BODY_PART, targetBodyPart);
-				setTargetEntity(targetLiving);
-				healTimer = 20;
-				healPerTick = damageDealt * 0.5f / healTimer;
-				return;
-			}
+			setTargetEntity(targetLiving);
+			healTimer = 20;
+			healPerTick = damageDealt * 0.5f / healTimer;
 		}
-		
-		remove();
+		else {
+			remove();
+		}
 	}
 
 	@Override

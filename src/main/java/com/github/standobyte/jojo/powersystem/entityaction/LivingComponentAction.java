@@ -23,6 +23,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.common.util.INBTSerializable;
@@ -38,14 +39,9 @@ public class LivingComponentAction implements SynchronizablePlayerData, TickingE
 	
 	@Nullable public AnimFramePose clPrevPunchPose;
 	
-	// TODO move aim to a separate component
-	@Deprecated
-	public final ActionTargetAim entityAim;
-	
 	public LivingComponentAction(LivingEntity entity) {
 		this.entity = entity;
 		this.setActionCallback = (entity instanceof LivingReactToNewAction standEntity) ? standEntity : null;
-		this.entityAim = new ActionTargetAim();
 		addSynchronization(entity);
 		addTicking(entity);
 	}
@@ -72,8 +68,14 @@ public class LivingComponentAction implements SynchronizablePlayerData, TickingE
 		
 		// Resolve entity references
 		
-		if (action != null && action.standRotationTarget != null) {
-			action.standRotationTarget = action.standRotationTarget.resolveEntityId(entity.level());
+		Level level = entity.level();
+		if (action != null) {
+			if (action.clientAimTarget != null) {
+				action.clientAimTarget = action.clientAimTarget.resolveEntityId(level);
+			}
+			if (action.standRotationTarget != null) {
+				action.standRotationTarget = action.standRotationTarget.resolveEntityId(level);
+			}
 		}
 		
 		// Action callbacks that may be overriden by specific abilities
@@ -87,7 +89,7 @@ public class LivingComponentAction implements SynchronizablePlayerData, TickingE
 			action._onActionStarted(prevAction);
 		}
 		
-		if (entity.level().isClientSide()) {
+		if (level.isClientSide()) {
 			clPrevPunchPose = null;
 			if (action != null && action.savePrevPoseForAnimTransition(prevAction) && entity instanceof AnimatedEntity entity) {
 				AnimFramePose clientSavedPose = entity.jojo_ripples$getModelPose(AnimatedEntity.PoseType.UNMODIFIED);
@@ -99,7 +101,7 @@ public class LivingComponentAction implements SynchronizablePlayerData, TickingE
 		
 		// Sync to players
 		
-		if (!entity.level().isClientSide()) {
+		if (!level.isClientSide()) {
 			switch (sync) {
 				case TRACKING -> PacketDistributor.sendToPlayersTrackingEntity(entity, new TrEntityActionInstancePacket(
 						entity.getId(), action));
@@ -214,10 +216,10 @@ public class LivingComponentAction implements SynchronizablePlayerData, TickingE
 		return existingData != null ? existingData.getAction() : null;
 	}
 	
+	@Deprecated
 	@Nullable
 	public static ActionTargetAim getAim(LivingEntity entity) {
-		LivingComponentAction existingData = getExistingComponent(entity);
-		return existingData != null ? existingData.entityAim : null;
+		return ActionTargetAim.getTargetFromClient(entity);
 	}
 
 }

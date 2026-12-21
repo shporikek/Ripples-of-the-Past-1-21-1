@@ -71,6 +71,20 @@ public class NetworkUtil {
 		return extraInputBytes > 0 ? new RegistryFriendlyByteBuf(remainingData.readBytes(extraInputBytes), registryAccess, ConnectionType.NEOFORGE) : null;
 	}
 	
+	// I honestly don't know if I'm reinventing the wheel or if I even need this, but fuck it we ball
+	private static final byte[] EMPTY = new byte[0];
+	public static byte[] copyArrayFromBuf(ByteBuf buf) {
+		byte[] array = EMPTY;
+		if (buf != null && buf.hasArray()) {
+			array = buf.array();
+			if (array.length > 0) {
+				byte[] copy = new byte[array.length];
+				System.arraycopy(array, 0, copy, 0, array.length);
+			}
+		}
+		return array;
+	}
+	
 	// StreamCodec stuff below
 	
 	public static <B extends ByteBuf, T> StreamCodec<B, T> nullableCodec(StreamCodec<? super B, T> codec) {

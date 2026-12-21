@@ -6,8 +6,8 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
-import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.client.input.AbilityInputState;
+import com.github.standobyte.jojo.client.input.ClientsideAim;
 import com.github.standobyte.jojo.client.input.InputHandler;
 import com.github.standobyte.jojo.client.standskin.text.StandSkinComponent;
 import com.github.standobyte.jojo.client.ui.hud_power.WindupIndicator;
@@ -24,6 +24,7 @@ import com.github.standobyte.jojo.powersystem.ability.cooldown.AbilityCooldownTr
 import com.github.standobyte.jojo.powersystem.ability.finisher.AbilityStandFinisherData;
 import com.github.standobyte.jojo.powersystem.ability.input.ActionInputBuffer.BufferingState;
 import com.github.standobyte.jojo.powersystem.entityaction.HeldInput;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions.StringUtil;
 import com.google.gson.JsonObject;
 
@@ -109,14 +110,6 @@ public class Ability {
 	
 	
 	// Most of the methods below are called in AvailableAbilities#update(Power, Moveset)
-
-	/**
-	 * @deprecated Override {@link Ability#replaceWithSubAbility(Power, AvailableAbilities)} instead, this one is not used.
-	 */
-	@Deprecated
-	public Ability replaceWithSubAbility(Power<?> context) {
-		return replaceWithSubAbility(context, null);
-	}
 	
 	/**
 	 * @return A variation of this ability depending on the context
@@ -126,8 +119,25 @@ public class Ability {
 	 */
 	@ApiStatus.OverrideOnly
 	@Nullable
-	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+	public Ability replaceWithSubAbility(Power<?> context, AbilityConditionCheck moreContext, AvailableAbilities abilities) {
+		Ability deprecated = replaceWithSubAbility(context, abilities);
+		if (deprecated != null) return deprecated;
+		deprecated = replaceWithSubAbility(context);
+		if (deprecated != null) return deprecated;
+		
 		return this;
+	}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated
+	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+		return null;
+	}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated
+	public Ability replaceWithSubAbility(Power<?> context) {
+		return null;
 	}
 	
 	/**
@@ -153,20 +163,33 @@ public class Ability {
 	/**
 	 * A version of {@link Ability#checkSpecificConditions(Power)} with more control, allowing one ability to disable others dynamically
 	 */
-	// FIXME target parameter (or a simple enough getter)
-	public void onConditionCheck(AbilityUsageContext context, AvailableAbilities abilities, AbilityConditionCheck thisAbility) {
-		ConditionCheck check = checkConditions(context);
-		thisAbility.conditionCheck = check;
-		
+	public void onConditionCheck(AbilityUsageContext context, AvailableAbilities abilities, 
+			AbilityConditionCheck thisAbility, boolean userIsTheClient) {
 		Power<?> power = context.power;
-		LivingEntity user = power.getUser();
-		if (user != null && user.level().isClientSide() && user == ClientProxy.getClientPlayer()) {
-			thisAbility.clientInputState = cl_abilityInputState(power)._value;
+		
+		//ConditionCheck check = checkConditions(context, thisAbility.aimTarget);
+		ConditionCheck check = checkConditions(context);
+		if (check.positive()) {
+			check = checkConditions(context, thisAbility.aimTarget);
+		}
+		
+		thisAbility.setConditionCheck(check);
+		
+		if (userIsTheClient) {
+			thisAbility.setClientInputState(cl_abilityInputState(power)._value);
 		}
 	}
 	
+	@Deprecated
 	public ConditionCheck checkConditions(AbilityUsageContext context) {
+		return ConditionCheck.POSITIVE;
+	}
+	
+	public ConditionCheck checkConditions(AbilityUsageContext context, ActionTarget aimTarget) {
 		ConditionCheck check = checkMainModLogicConditions(context);
+		if (check.positive()) {
+			check = checkAimTarget(context.power, aimTarget);
+		}
 		if (check.positive()) {
 			check = checkSpecificConditions(context.power);
 		}
@@ -193,6 +216,14 @@ public class Ability {
 		if (isStandFinisherOf != null) {
 			return ConditionCheck.GREEN_HIGHLIGHT;
 		}
+		return ConditionCheck.POSITIVE;
+	}
+	
+	public ActionTarget cl_aim() {
+		return ClientsideAim.getVanillaTarget();
+	}
+	
+	public ConditionCheck checkAimTarget(Power<?> context, ActionTarget aimTarget) {
 		return ConditionCheck.POSITIVE;
 	}
 	
@@ -229,26 +260,55 @@ public class Ability {
 		return "jojo_ripples.ability." + abilityName;
 	}
 	
+	public Component getName(Power<?> powerWithSkin) {
+		return StandSkinComponent.translatable(powerWithSkin, nameTlKey);
+	}
+	
+	public Component getNameWithContext(Power<?> context, AbilityConditionCheck moreContext) {
+		//return getName(context);
+		return getNameWithContext(context);
+	}
+	
+	/** @deprecated Override the method above instead. */
+	@Deprecated
 	public Component getNameWithContext(Power<?> context) {
 		return getName(context);
 	}
 	
-	public Component getName(Power<?> context) {
-		return StandSkinComponent.translatable(context, nameTlKey);
+	public String getSpriteName(Power<?> context, AbilityConditionCheck moreContext) {
+		//return spriteName;
+		return getSpriteName(context);
 	}
-	
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated
 	public String getSpriteName(Power<?> context) {
 		return spriteName;
 	}
 	
 	public static final float ABILITY_ICON_BLIT_OFFSET = 5;
-	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+	public void renderAbilityIcon(Power<?> context, AbilityConditionCheck moreContext, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
+		//BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
+		renderAbilityIcon(context, guiGraphics, sprite, x, y, color);
+	}
+	
+	/** @deprecated Override the method above instead. */
+	@Deprecated
+	public void renderAbilityIcon(Power<?> context, 
+			GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
 	}
 	
 	// 
+
 	
+	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user) {
+		writeExtraInput(serverboundBuf, user, true);
+	}
 	
+	/** @deprecated Override the method above instead. */
+	@Deprecated
 	public void writeExtraInput(FriendlyByteBuf serverboundBuf, LivingEntity user, boolean isClientPlayer) {}
 
 	
@@ -258,14 +318,25 @@ public class Ability {
 	 */
 	@ApiStatus.OverrideOnly
 	@Nullable
-	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+	public HeldInput onKeyPress(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
 		bufferingState.isActionSuccess = true;
-		onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime);
+		
+		HeldInput deprecated = deprecatedShit(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+
 		onClick(level, user, extraClientInput);
+		onClick(level, user, aimTarget, extraClientInput);
 		return null;
 	}
 	
+	/** @deprecated If you really need to, override the method above instead. */
+	@Deprecated
+	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
+		return null;
+	}
+
 	/** @deprecated If you really need to, override the method above instead. */
 	@Deprecated
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
@@ -273,11 +344,24 @@ public class Ability {
 		return null;
 	}
 
+	protected HeldInput deprecatedShit(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
+			InputMethod inputMethod, float clickHoldResolveTime, BufferingState bufferingState) {
+		HeldInput deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime, bufferingState);
+		if (deprecated != null) return deprecated;
+		deprecated = onKeyPress(level, user, extraClientInput, inputMethod, clickHoldResolveTime);
+		if (deprecated != null) return deprecated;
+		return null;
+	}
+	
 	/**
-	 * A simplified version of {@link Ability#onKeyPress(Level, LivingEntity, FriendlyByteBuf, InputMethod, float)}, 
+	 * A simplified version of {@link Ability#onKeyPress(Level, LivingEntity, ActionTarget, FriendlyByteBuf, InputMethod, float, BufferingState)}, 
 	 * when all you want is to just do something the moment user clicks the ability
 	 */
 	@ApiStatus.OverrideOnly
+	public void onClick(Level level, LivingEntity user, ActionTarget aimTarget, FriendlyByteBuf extraClientInput) {}
+
+	/** @deprecated Override the method above instead. */
+	@Deprecated()
 	public void onClick(Level level, LivingEntity user, FriendlyByteBuf extraClientInput) {}
 	
 	

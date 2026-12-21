@@ -1,5 +1,9 @@
 package com.github.standobyte.jojo.subsystems.target;
 
+import com.github.standobyte.jojo.mixininterface.PlayerTechnicalAttachments;
+
+import net.minecraft.world.entity.LivingEntity;
+
 /**
  * Aim target that is constantly synchronized from player client to server
  */
@@ -19,6 +23,10 @@ public class ActionTargetAim {
 	
 	public ActionTarget getTarget() {
 		return target;
+	}
+	
+	public static ActionTargetAim getTargetFromClient(LivingEntity playerOrStand) {
+		return ((PlayerTechnicalAttachments) playerOrStand).jojo_ripples$aimTargetFromClient();
 	}
 	
 }

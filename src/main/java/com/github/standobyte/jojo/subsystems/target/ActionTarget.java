@@ -241,7 +241,7 @@ public class ActionTarget {
 			break;
 		case ENTITY:
 			str += " (ENTITY - ";
-			str += entity != null ? entity.getName().getString() : "null (uh-oh)";
+			str += entity != null ? entity.getName().getString() + " (" + entity.getId() + ")" : "null (uh-oh)";
 			str += ")";
 			break;
 		case BLOCK:

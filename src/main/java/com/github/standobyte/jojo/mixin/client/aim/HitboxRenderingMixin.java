@@ -37,8 +37,9 @@ public class HitboxRenderingMixin {
 	private static void jojo_ripples$standPrecisionBox(PoseStack poseStack, VertexConsumer buffer, Entity p_entity, float red, float green, float blue, float alpha, CallbackInfo ci) {
 		if (!FMLLoader.isProduction()) {
 			Minecraft mc = Minecraft.getInstance();
-			if (ClientGlobals.standPrecision > 0 && ClientGlobals.playerStandEntity != null && p_entity != ClientGlobals.playerStandEntity 
-					&& p_entity != mc.player && !ClientsideAim.precisionAimingDisabled(mc)) {
+			if (ClientGlobals.standPrecision > 0 && ClientGlobals.playerStandEntity != null && ClientsideAim.standAim != null 
+					&& p_entity != ClientGlobals.playerStandEntity && p_entity != mc.player 
+					&& !ClientsideAim.precisionAimingDisabled(mc)) {
 				AABB aabb = p_entity.getBoundingBox().move(-p_entity.getX(), -p_entity.getY(), -p_entity.getZ());
 				AABB precisionAABB = HitResultUtil.standPrecisionTargetHitbox(aabb, ClientGlobals.standPrecision);
 				StandSkin skin = StandSkinsLoader.getInstance().getSkin(ClientGlobals.playerStandEntity);
