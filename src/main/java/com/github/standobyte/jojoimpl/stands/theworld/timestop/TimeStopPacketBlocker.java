@@ -8,11 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-import com.github.standobyte.jojo.core.JojoMod;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundAnimatePacket;
 import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
@@ -45,18 +42,6 @@ public class TimeStopPacketBlocker {
 
     public static boolean shouldBlockPacket(ServerPlayer player, Packet<?> packet) {
         if (!isBlindedByTimeStop(player)) {
-            return false;
-        }
-
-        if (packet instanceof ClientboundCustomPayloadPacket customPacket) {
-            String namespace = customPacket.payload().type().id().getNamespace();
-            String path = customPacket.payload().type().id().getPath();
-            if (namespace.equals(JojoMod.MOD_ID)) {
-                if (path.contains("time_stop") || path.contains("synched_data") || path.contains("entity_variables")) {
-                    return false;
-                }
-                return true;
-            }
             return false;
         }
 
