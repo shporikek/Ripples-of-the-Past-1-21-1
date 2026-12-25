@@ -16,12 +16,12 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 @Mixin(ServerCommonPacketListenerImpl.class)
 public abstract class ServerCommonPacketListenerImplMixin {
 
-	@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"), cancellable = true)
-	private void onSendPacket(Packet<?> packet, @Nullable PacketSendListener listener, CallbackInfo ci) {
-		if ((Object) this instanceof ServerGamePacketListenerImpl gameListener) {
-			if (TimeStopPacketBlocker.shouldBlockPacket(gameListener.player, packet)) {
-				ci.cancel();
-			}
-		}
-	}
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"), cancellable = true)
+    private void onSendPacket(Packet<?> packet, @Nullable PacketSendListener listener, CallbackInfo ci) {
+        if ((Object) this instanceof ServerGamePacketListenerImpl gameListener) {
+            if (TimeStopPacketBlocker.shouldBlockPacket(gameListener.player, packet)) {
+                ci.cancel();
+            }
+        }
+    }
 }
