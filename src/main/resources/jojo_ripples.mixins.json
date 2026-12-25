@@ -78,7 +78,7 @@
     "stand.theworld.timestop.LevelMixin",
     "stand.theworld.timestop.ServerLevelMixin",
     "stand.theworld.timestop.DelayBlockUpdateMixin",
-	 "stand.theworld.timestop.ServerCommonPacketListenerImplMixin",
+	"stand.theworld.timestop.ServerCommonPacketListenerImplMixin",
 	  
 	"KnockbackEntityCollision",
 	"ProjectileHighSpeedSync",
@@ -173,6 +173,6 @@
 	"stand.theworld.timestop.client.CameraPartialTickMixin",
 	"stand.theworld.timestop.client.ParticleManagerMixin",
 	"stand.theworld.timestop.client.TextureManagerMixin",
-    "stand.theworld.timestop.ClientLevelMixin"
+	"stand.theworld.timestop.client.ClientLevelMixin"
   ]
 }
