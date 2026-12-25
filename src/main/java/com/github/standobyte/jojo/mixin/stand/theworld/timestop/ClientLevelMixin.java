@@ -10,6 +10,7 @@ import com.github.standobyte.jojoimpl.stands.theworld.timestop.client.TimeStopCl
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
@@ -18,6 +19,13 @@ public abstract class ClientLevelMixin {
     private void onTickNonPassenger(Entity entity, CallbackInfo ci) {
         if (TimeStopClientState.isTimeStopped && !TimeStopClientState.canSeeInStoppedTime) {
             if (entity != Minecraft.getInstance().player) {
+                entity.setOldPosAndRot();
+                if (entity instanceof LivingEntity living) {
+                    living.yBodyRotO = living.yBodyRot;
+                    living.yHeadRotO = living.yHeadRot;
+                    living.attackAnim = 0.0F;
+                    living.oAttackAnim = 0.0F;
+                }
                 ci.cancel();
             }
         }
