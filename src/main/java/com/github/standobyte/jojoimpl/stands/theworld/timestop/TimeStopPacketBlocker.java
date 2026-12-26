@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
@@ -60,6 +61,10 @@ public class TimeStopPacketBlocker {
             return true;
         }
 
+        if (packet instanceof ClientboundSetHealthPacket) {
+            return true;
+        }
+
         if (packet instanceof ClientboundMoveEntityPacket
                 || packet instanceof ClientboundTeleportEntityPacket
                 || packet instanceof ClientboundSetEntityMotionPacket
@@ -78,7 +83,7 @@ public class TimeStopPacketBlocker {
         }
 
         if (packet instanceof ClientboundSetEntityDataPacket dataPacket) {
-            return dataPacket.id() != player.getId();
+            return true;
         }
 
         if (packet instanceof ClientboundSoundPacket || packet instanceof ClientboundSoundEntityPacket) {
@@ -106,6 +111,19 @@ public class TimeStopPacketBlocker {
                     }
                 }
             }
+        }
+
+        player.connection.send(new ClientboundSetHealthPacket(
+                player.getHealth(),
+                player.getFoodData().getFoodLevel(),
+                player.getFoodData().getSaturationLevel()
+        ));
+
+        if (player.getEntityData().getNonDefaultValues() != null) {
+            player.connection.send(new ClientboundSetEntityDataPacket(
+                    player.getId(),
+                    player.getEntityData().getNonDefaultValues()
+            ));
         }
 
         double radius = TimeStopEffect.CHUNK_RANGE * 16.0;
