@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 @EventBusSubscriber(modid = JojoMod.MOD_ID, value = Dist.CLIENT)
 public class TimeStopClientState {
-	public static float partialTick = 1;
+	public static float partialTick = 0.0F;
 	public static float timeScale = 1.0F;
 	public static boolean isTimeStopped;
 	public static boolean isCameraEntityFrozen;
@@ -28,10 +28,16 @@ public class TimeStopClientState {
 	public static TimeStopClientLevelTracker levelTimeStops = new TimeStopClientLevelTracker();
 
 	public static boolean isEntityFrozen(Entity entity) {
+		if (isTimeStopped && !canSeeInStoppedTime) {
+			return entity != Minecraft.getInstance().player;
+		}
 		return TimeStopEffect.getIsFrozenInTime(entity);
 	}
 
 	public static boolean shouldRenderInColorMask(Entity entity) {
+		if (isTimeStopped && !canSeeInStoppedTime) {
+			return false;
+		}
 		if (!(entity instanceof LivingEntity living) || TimeStopEffect.getIsFrozenInTime(living)) {
 			return false;
 		}
@@ -52,6 +58,13 @@ public class TimeStopClientState {
 		isTimeStopped = entity != null && TimeStopEffect.getIsInsideTimeStop(entity);
 		isCameraEntityFrozen = isTimeStopped && TimeStopEffect.getIsFrozenInTime(entity);
 		canSeeInStoppedTime = isTimeStopped && TimeStopEffect.getCanSeeInTimeStopVar(entity);
+
+		if (isTimeStopped && !canSeeInStoppedTime) {
+			partialTick = 0.0F;
+		}
+		else {
+			partialTick = 1.0F;
+		}
 
 		if (!isTimeStopped) {
 			timeScale = 1.0F;
