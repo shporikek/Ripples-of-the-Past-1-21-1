@@ -212,11 +212,10 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 				if (TimeStopEffect.getIsFrozenInTime(targetLiving)) {
 					targetLiving.invulnerableTime = 0;
 				}
-				int hits = Math.max(1, hitsThisTick);
-				float dmgAmount = StandStatFormulas.getBarrageHitDamage(stand.getAttackDamage()) * hits;
+				float dmgAmount = StandStatFormulas.getBarrageHitDamage(stand.getAttackDamage()) * hitsThisTick;
 				standEntityAttack(stand, targetEntity, dmgSource, dmgAmount);
 				
-				stand.addFinisherMeter(0.005f * hits);
+				stand.addFinisherMeter(0.005f * hitsThisTick);
 				return true;
 			}
 			
