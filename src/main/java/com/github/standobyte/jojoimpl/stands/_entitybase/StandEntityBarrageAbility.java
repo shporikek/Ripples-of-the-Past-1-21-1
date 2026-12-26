@@ -37,6 +37,7 @@ import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions_network.StreamCodecs;
+import com.github.standobyte.jojoimpl.stands.theworld.timestop.TimeStopEffect;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -94,13 +95,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 			LivingEntity powerUser, LivingEntity performer) {
 		super.initActionFromConfig(action, level, powerUser, performer);
 		if (!level.isClientSide() && performer instanceof StandEntity stand) {
-//			if (powerUser instanceof Player player && player.getAbilities().instabuild) {
-//				action.phasesLength.put(ActionPhase.PERFORM, 999999);
-//				action.phasesLength.put(ActionPhase.RECOVERY, 0);
-//			}
-//			else {
-				action.phasesLength.put(ActionPhase.PERFORM, StandStatFormulas.getBarrageMaxDuration(stand.getDurability()));
-//			}
+			action.phasesLength.put(ActionPhase.PERFORM, StandStatFormulas.getBarrageMaxDuration(stand.getDurability()));
 		}
 	}
 	
@@ -196,10 +191,10 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		protected float getHitsPerTick(StandEntity stand) {
 			float hitsPerSec = StandStatFormulas.getBarrageHitsPerSecond(stand.getAttackSpeed());
 			float hitsPerTick = hitsPerSec / 20;
-			int curTick = (curPhaseTick - 1) % 20 + 1; // 1~20
+			int curTick = (curPhaseTick - 1) % 20 + 1;
 			float value = (hitsPerTick * curTick) - (int) (hitsPerTick * (curTick - 1));
 			if (isGrabVariation()) {
-				value *= 0.5f; // the left arm is busy, duh
+				value *= 0.5f;
 			}
 			return value;
 		}
@@ -214,10 +209,14 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		protected boolean hitEntity(ActionTarget target, DamageSource dmgSource, Level level, StandEntity stand) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
-				float dmgAmount = StandStatFormulas.getBarrageHitDamage(stand.getAttackDamage()) * hitsThisTick;
+				if (TimeStopEffect.getIsFrozenInTime(targetLiving)) {
+					targetLiving.invulnerableTime = 0;
+				}
+				int hits = Math.max(1, hitsThisTick);
+				float dmgAmount = StandStatFormulas.getBarrageHitDamage(stand.getAttackDamage()) * hits;
 				standEntityAttack(stand, targetEntity, dmgSource, dmgAmount);
 				
-				stand.addFinisherMeter(0.005f * hitsThisTick);
+				stand.addFinisherMeter(0.005f * hits);
 				return true;
 			}
 			
@@ -312,7 +311,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		
 		public void onSyncToClient(BarrageVisuals oldValue, StandEntity stand, 
 				EntityActionInstance standAction, BarrageVisualsAnimTimer mutableTimer, 
-				Supplier<BarrageVisuals> getBarrageVisualsState) { // somewhat cursed
+				Supplier<BarrageVisuals> getBarrageVisualsState) {
 			Level level = stand.level();
 			if (level.isClientSide()) {
 				if (this.isBarraging != oldValue.isBarraging) {
