@@ -30,6 +30,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
+import com.github.standobyte.jojoimpl.stands.theworld.timestop.client.TimeStopClientState;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -61,11 +62,21 @@ public class OnFrameApplyEntityAnim {
 			DeltaTracker deltaTracker = mc.getTimer();
 			TickRateManager tickRateManager = level.tickRateManager();
 			for (Entity entity : level.entitiesForRendering()) {
-				float partialTick = ClientUtil.partialTick(entity, deltaTracker, tickRateManager);
-				AnimFramePose pose = OnFrameApplyEntityAnim.makeEntityPose(entity, partialTick);
+				boolean frozen = isEntityFrozenInTimeStop(mc, entity);
+				float partialTick = frozen ? 0.0F : ClientUtil.partialTick(entity, deltaTracker, tickRateManager);
+				AnimFramePose pose = entity instanceof LivingEntity living
+						? OnFrameApplyEntityAnim.makeLivingPose(living, partialTick, !frozen)
+						: null;
 				((AnimatedEntity) entity).jojo_ripples$setModelPose(AnimatedEntity.PoseType.FINAL, pose);
 			}
 		}
+	}
+
+	private static boolean isEntityFrozenInTimeStop(Minecraft mc, Entity entity) {
+		if (!TimeStopClientState.isTimeStopped || TimeStopClientState.canSeeInStoppedTime) {
+			return false;
+		}
+		return entity != mc.player;
 	}
 	
 	@Nullable
@@ -76,8 +87,6 @@ public class OnFrameApplyEntityAnim {
 		return null;
 	}
 	
-	// TODO get rid of instanceof
-	// TODO get rid of newFrame argument
 	@Nullable
 	public static AnimFramePose makeLivingPose(LivingEntity living, float partialTick, boolean newFrame) {
 		Minecraft mc = Minecraft.getInstance();
@@ -106,7 +115,6 @@ public class OnFrameApplyEntityAnim {
 				
 				if (animVariables.animId == null) {
 					float idleTime = stand.tickCount - stand.nonIdlePoseTimeStamp + partialTick;
-					// FIXME for a bit after grabbing, the grabbed entity is not yet synced to the client, causing it to use regular idle anim for a few frames
 					if (isGrabbing) {
 						animVariables.animId = idleAnim;
 						animVariables.actionPhase = ActionPhase.PERFORM;
@@ -206,8 +214,6 @@ public class OnFrameApplyEntityAnim {
 			
 			if (JojoMod.config.getClient().standMotionTilt.getAsBoolean() && stand != null
 					&& stand.clientStuff.summonAnimStopped) {
-				// XXX interpolate motion tilt from summon pose
-				// FIXME save the pose without motion tilt separately (fixes punch combo interpolation)
 				if (renderer instanceof StandEntityRenderer standEntityRenderer) {
 					StandEntityModel standModel = standEntityRenderer.getEntityModel(stand);
 					if (standModel != null) {
