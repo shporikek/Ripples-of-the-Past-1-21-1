@@ -1,5 +1,6 @@
 package com.github.standobyte.jojoimpl.stands.theworld.timestop.client;
 
+import com.github.standobyte.jojoimpl.stands.theworld.timestop.TimeStopEffect;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -23,8 +24,11 @@ public class TimeStopFrozenFrame {
             reset();
             return false;
         }
-        boolean frozen = TimeStopClientState.isCameraEntityFrozen
-                || (TimeStopClientState.isTimeStopped && !TimeStopClientState.canSeeInStoppedTime);
+        if (TimeStopClientState.canSeeInStoppedTime || TimeStopEffect.canEntitySeeInStoppedTime(mc.player)) {
+            reset();
+            return false;
+        }
+        boolean frozen = TimeStopClientState.isTimeStopped;
         if (!frozen) {
             reset();
         }
@@ -93,4 +97,3 @@ public class TimeStopFrozenFrame {
         hasCapturedFrame = false;
     }
 }
-
