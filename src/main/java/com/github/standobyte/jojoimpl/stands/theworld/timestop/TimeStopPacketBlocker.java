@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -35,6 +36,7 @@ import net.minecraft.world.phys.AABB;
 
 public class TimeStopPacketBlocker {
     private static final Map<UUID, Set<BlockPos>> PENDING_BLOCK_UPDATES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<UUID, Set<Integer>> PENDING_REMOVED_ENTITIES = Collections.synchronizedMap(new WeakHashMap<>());
 
     public static boolean isBlindedByTimeStop(ServerPlayer player) {
         return TimeStopEffect.getIsInsideTimeStop(player)
@@ -61,6 +63,13 @@ public class TimeStopPacketBlocker {
             return true;
         }
 
+        if (packet instanceof ClientboundRemoveEntitiesPacket removePacket) {
+            Set<Integer> removed = PENDING_REMOVED_ENTITIES
+                    .computeIfAbsent(player.getUUID(), k -> Collections.synchronizedSet(new HashSet<>()));
+            removed.addAll(removePacket.getEntityIds());
+            return true;
+        }
+
         if (packet instanceof ClientboundSetHealthPacket) {
             return true;
         }
@@ -73,7 +82,6 @@ public class TimeStopPacketBlocker {
         }
 
         if (packet instanceof ClientboundAddEntityPacket
-                || packet instanceof ClientboundRemoveEntitiesPacket
                 || packet instanceof ClientboundAnimatePacket
                 || packet instanceof ClientboundSetEquipmentPacket
                 || packet instanceof ClientboundLevelParticlesPacket
@@ -110,6 +118,13 @@ public class TimeStopPacketBlocker {
                         player.connection.send(new ClientboundBlockUpdatePacket(level, pos));
                     }
                 }
+            }
+        }
+
+        Set<Integer> removedIds = PENDING_REMOVED_ENTITIES.remove(player.getUUID());
+        if (removedIds != null && !removedIds.isEmpty()) {
+            synchronized (removedIds) {
+                player.connection.send(new ClientboundRemoveEntitiesPacket(new IntArrayList(removedIds)));
             }
         }
 
