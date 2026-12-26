@@ -82,7 +82,7 @@ public class TimeStopPacketBlocker {
             return true;
         }
 
-        if (packet instanceof ClientboundSetEntityDataPacket dataPacket) {
+        if (packet instanceof ClientboundSetEntityDataPacket) {
             return true;
         }
 
