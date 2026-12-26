@@ -276,6 +276,10 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
         if (variables != null && entity.isAddedToLevel()) {
             SynchedDataExtended.tickSyncDirtyData(variables.synchedData.getDataSyncher(), entity);
         }
+
+        if (!isInTimeStop || !isFrozen) {
+            TimeStopEventSubscriber.releasePendingDamage(entity);
+        }
     }
 
     public static boolean getIsInsideTimeStop(Entity entity) {
