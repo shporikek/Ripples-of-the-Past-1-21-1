@@ -30,7 +30,6 @@ import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
-import com.github.standobyte.jojoimpl.stands.theworld.timestop.client.TimeStopClientState;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -62,21 +61,11 @@ public class OnFrameApplyEntityAnim {
 			DeltaTracker deltaTracker = mc.getTimer();
 			TickRateManager tickRateManager = level.tickRateManager();
 			for (Entity entity : level.entitiesForRendering()) {
-				boolean frozen = isEntityFrozenInTimeStop(mc, entity);
-				float partialTick = frozen ? 0.0F : ClientUtil.partialTick(entity, deltaTracker, tickRateManager);
-				AnimFramePose pose = entity instanceof LivingEntity living
-						? OnFrameApplyEntityAnim.makeLivingPose(living, partialTick, !frozen)
-						: null;
+				float partialTick = ClientUtil.partialTick(entity, deltaTracker, tickRateManager);
+				AnimFramePose pose = OnFrameApplyEntityAnim.makeEntityPose(entity, partialTick);
 				((AnimatedEntity) entity).jojo_ripples$setModelPose(AnimatedEntity.PoseType.FINAL, pose);
 			}
 		}
-	}
-
-	private static boolean isEntityFrozenInTimeStop(Minecraft mc, Entity entity) {
-		if (!TimeStopClientState.isTimeStopped || TimeStopClientState.canSeeInStoppedTime) {
-			return false;
-		}
-		return entity != mc.player;
 	}
 	
 	@Nullable
