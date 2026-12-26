@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.github.standobyte.jojo.client.sound.bgmloop.BgmEngine;
 import com.github.standobyte.jojo.client.sound.bgmloop.BgmInstance;
 import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojoimpl.stands.theworld.timestop.client.TimeStopClientState;
 import com.github.standobyte.jojoimpl.stands.theworld.timestop.level.TimeStopLevelTracker;
 import com.mojang.blaze3d.audio.Channel;
 
@@ -76,7 +77,15 @@ public class SoundEngineMixin {
 
 	@Unique
 	private boolean jojo$isAllowedInTimeStop(SoundInstance sound) {
-		if (JojoMod.MOD_ID.equals(sound.getLocation().getNamespace())) {
+		ResourceLocation loc = sound.getLocation();
+		if (TimeStopClientState.isTimeStopped && !TimeStopClientState.canSeeInStoppedTime) {
+			if (JojoMod.MOD_ID.equals(loc.getNamespace())) {
+				String path = loc.getPath();
+				return path.contains("time_stop") || path.contains("time_resume") || path.contains("timestop");
+			}
+			return sound.getSource() == SoundSource.MUSIC || sound.getSource() == SoundSource.RECORDS;
+		}
+		if (JojoMod.MOD_ID.equals(loc.getNamespace())) {
 			return true;
 		}
 		if (sound.getSource() == SoundSource.PLAYERS) {
