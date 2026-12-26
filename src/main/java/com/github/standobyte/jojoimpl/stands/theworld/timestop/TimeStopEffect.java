@@ -267,13 +267,9 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
         else {
             variables = JojoModEntityVariables.getIfPresent(entity);
             if (variables != null) {
-                boolean wasBlinded = getIsInsideTimeStop(entity) && !getCanSeeInTimeStopVar(entity);
                 variables.synchedData.set(JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.param, false);
                 variables.synchedData.set(JojoModEntityVariables.STOPPED_IN_TIME.param, false);
                 variables.synchedData.set(JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.param, true);
-                if (wasBlinded && entity instanceof ServerPlayer serverPlayer) {
-                    TimeStopPacketBlocker.resyncPlayerWorld(serverPlayer);
-                }
             }
         }
 
